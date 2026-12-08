@@ -17,12 +17,38 @@ const app = express();
 app.use(helmet());
 
 // ── CORS ─────────────────────────────────────────────────
-app.use(cors({
-  origin: config.cors.clientUrl,
+const configuredOrigins = String(config.cors.clientUrl || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const defaultAllowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'https://kgms-gamma.vercel.app',
+  ...configuredOrigins,
+];
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow non-browser requests (curl, server-to-server, mobile)
+    if (!origin) return callback(null, true);
+    const normalized = origin.replace(/\/+$/, '');
+    if (
+      defaultAllowedOrigins.includes(normalized) ||
+      /^https:\/\/kgms(-[a-z0-9-]+)?\.vercel\.app$/i.test(normalized)
+    ) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS blocked for origin: ${origin}`));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 // ── Rate limiting ─────────────────────────────────────────
 app.use(globalLimiter);
