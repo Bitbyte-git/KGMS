@@ -42,8 +42,8 @@ import {
 } from 'lucide-react';
 import {
   ResponsiveContainer,
-  AreaChart,
-  Area,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   Tooltip,
@@ -214,7 +214,7 @@ const SimpleChartTooltip = ({ active, payload, label }) => {
         </div>
         <div className="space-y-1.5 font-sans">
           {payload.map((entry, index) => (
-            <div key={`item-${index}`} className="flex items-center justify-between text-xs">
+            <div key={`item-${index}`} className="flex items-center justify-between gap-4 text-xs">
               <span className="flex items-center gap-2 text-zinc-300">
                 <span className="w-2 h-2 rounded-xs" style={{ backgroundColor: entry.color }} />
                 <span>{entry.name}</span>
@@ -321,13 +321,31 @@ export const Dashboard = () => {
         : COMPONENT_DUE_ITEMS.slice(0, 3);
   const liveTrendData =
     Array.isArray(liveStats?.monthlyRevenueTrend) && liveStats.monthlyRevenueTrend.length > 0
-      ? liveStats.monthlyRevenueTrend.map((row) => ({
-        month: row.month,
-        cummins: row.cummins ?? row.CUMMINS ?? 0,
-        honda: row.honda ?? row.HONDA ?? 0,
-        solar: row.solar ?? row.SOLAR ?? 0,
-      }))
-      : REVENUE_TREND;
+      ? liveStats.monthlyRevenueTrend.map((row) => {
+          const cummins = row.cummins ?? row.CUMMINS ?? 0;
+          const honda = row.honda ?? row.HONDA ?? 0;
+          const solar = row.solar ?? row.SOLAR ?? 0;
+          const total =
+            activeEdition === 'CUMMINS'
+              ? cummins
+              : activeEdition === 'HONDA'
+              ? honda
+              : activeEdition === 'SOLAR'
+              ? solar
+              : cummins + honda + solar;
+          return { month: row.month, cummins, honda, solar, total };
+        })
+      : REVENUE_TREND.map((row) => ({
+          ...row,
+          total:
+            activeEdition === 'CUMMINS'
+              ? row.cummins
+              : activeEdition === 'HONDA'
+              ? row.honda
+              : activeEdition === 'SOLAR'
+              ? row.solar
+              : (row.cummins || 0) + (row.honda || 0) + (row.solar || 0),
+        }));
 
   const yAxisMax = Math.max(
     1000000,
@@ -367,540 +385,348 @@ export const Dashboard = () => {
     else dispatch(setActiveEdition(ed));
   };
 
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const fullName = `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Administrator';
+  const [attentionTab, setAttentionTab] = useState('renewals');
+  const achievedPct = (() => {
+    const match = String(m.revenueAchieved || '').match(/([\d.]+)%/);
+    return match ? Math.min(100, Math.max(8, Number(match[1]))) : 82;
+  })();
+
   return (
     <div className="space-y-6 w-full max-w-full overflow-hidden">
-      {/* 1. TOP EXECUTIVE COMMAND HEADER (Pure Black Monolith) */}
-      <div className="bg-black text-white rounded-2xl p-6 sm:p-7 border border-zinc-800 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative overflow-hidden">
-        <div className="min-w-0 relative z-10">
-          <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              SYSTEM ACTIVE
-            </span>
-            <span className="text-zinc-600">·</span>
-            <span className="text-2xs text-zinc-400 font-medium">
-              KGMS Energy ERP · South India Dealership Operations
-            </span>
-          </div>
-
-          <h1 className="font-display text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
-            Daily Operations Dashboard
+      {/* 1. CLEAN EDITORIAL GREETING & DIVISION SWITCHER */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-1">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B] tracking-tight">
+            {greeting}, {fullName}
           </h1>
-
-          <p className="text-xs text-zinc-400 mt-1 max-w-2xl leading-relaxed">
-            Simple, real-time overview of generator sales, customer inquiries, repair workorders, and maintenance contracts.
+          <p className="text-xs text-[#71717A] mt-1">
+            Monitor dealership revenue, generator orders, field service, and stock in one view.
           </p>
         </div>
 
-        {/* Division Switcher: Clear, Bold, Simple Buttons */}
-        <div className="flex items-center gap-1 p-1 bg-zinc-900 border border-zinc-800 rounded-xl self-start lg:self-center shrink-0 relative z-10">
-          <button
-            onClick={() => handleEditionChange('ALL')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${!activeEdition
-              ? 'bg-white text-black shadow-sm font-black'
-              : 'text-zinc-400 hover:text-white'
-              }`}
-          >
-            All Products
-          </button>
-          <button
-            onClick={() => handleEditionChange('CUMMINS')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeEdition === 'CUMMINS'
-              ? 'bg-white text-black shadow-sm font-black'
-              : 'text-zinc-400 hover:text-white'
-              }`}
-          >
-            Cummins DG
-          </button>
-          <button
-            onClick={() => handleEditionChange('HONDA')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeEdition === 'HONDA'
-              ? 'bg-white text-black shadow-sm font-black'
-              : 'text-zinc-400 hover:text-white'
-              }`}
-          >
-            Honda Portable
-          </button>
-          <button
-            onClick={() => handleEditionChange('SOLAR')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeEdition === 'SOLAR'
-              ? 'bg-white text-black shadow-sm font-black'
-              : 'text-zinc-400 hover:text-white'
-              }`}
-          >
-            Solar Plants
-          </button>
-        </div>
-      </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex items-center gap-1 p-1 bg-white border border-[#E8E9EC] rounded-full shadow-2xs">
+            {[
+              { key: 'ALL', label: 'All Divisions' },
+              { key: 'CUMMINS', label: 'Cummins' },
+              { key: 'HONDA', label: 'Honda' },
+              { key: 'SOLAR', label: 'Solar' },
+            ].map((ed) => {
+              const isSelected = ed.key === 'ALL' ? !activeEdition : activeEdition === ed.key;
+              return (
+                <button
+                  key={ed.key}
+                  onClick={() => handleEditionChange(ed.key)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#1E1E1E] text-white shadow-xs'
+                      : 'text-[#71717A] hover:text-[#18181B]'
+                  }`}
+                >
+                  {ed.label}
+                </button>
+              );
+            })}
+          </div>
 
-      {/* COMPLETE STRUCTURED BUSINESS FLOW STEPPER */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-zinc-200 shadow-xs">
-        <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <span className="text-xs font-black uppercase tracking-wider text-black">
-            Complete Business Flow (Click any step to open)
-          </span>
-          <span className="text-[11px] text-zinc-500 font-medium">
-            Confirming an order automatically checks & reduces Inventory stock
-          </span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          {[
-            { step: '1', title: 'Register Customer', sub: 'Leads & Inquiries', path: '/crm' },
-            { step: '2', title: 'Quote & Finalize', sub: 'Revise & Approve', path: '/quotations' },
-            { step: '3', title: 'Confirm Order', sub: 'Auto Stock Check', path: '/generator-sales' },
-            { step: '4', title: 'Check Inventory', sub: 'Stock & Parts', path: '/inventory' },
-            { step: '5', title: 'AMC & Service', sub: 'Warranty & Repairs', path: '/amc-warranty' },
-            { step: '6', title: 'Bills & GST', sub: 'Invoices & Reports', path: '/finance' },
-          ].map((item) => (
-            <button
-              key={item.step}
-              onClick={() => navigate(item.path)}
-              className="p-3 rounded-xl bg-zinc-50 hover:bg-black hover:text-white border border-zinc-200 hover:border-black text-left transition-all cursor-pointer group"
-            >
-              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-black text-white group-hover:bg-white group-hover:text-black text-[10px] font-black mb-1.5">
-                {item.step}
-              </span>
-              <p className="text-xs font-black leading-tight">{item.title}</p>
-              <p className="text-[10px] text-zinc-500 group-hover:text-zinc-300 mt-0.5">{item.sub}</p>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 2. "WHAT DO YOU WANT TO DO TODAY?" - 3 BIG, OBVIOUS ACTION BUTTONS */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-zinc-200 shadow-xs">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-black flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-black" />
-            Quick Actions — What do you want to do?
-          </span>
-          <span className="text-2xs text-zinc-400">1-click shortcuts for daily work</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {/* Action 1: New Lead */}
           <button
             onClick={() => navigate('/crm')}
-            className="flex items-center gap-3.5 p-3.5 rounded-xl border border-zinc-200 hover:border-black bg-zinc-50/50 hover:bg-white text-left transition-all group cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1E1E1E] hover:bg-[#F25C38] text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
           >
-            <div className="w-10 h-10 rounded-xl bg-black text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Users size={18} className="text-emerald-400" />
-            </div>
-            <div>
-              <span className="font-extrabold text-xs text-black block">
-                Register New Customer Lead
-              </span>
-              <span className="text-2xs text-zinc-500">
-                Save phone inquiries & company details
-              </span>
-            </div>
-            <ArrowRight size={14} className="text-zinc-300 group-hover:text-black ml-auto shrink-0 transition-transform group-hover:translate-x-1" />
-          </button>
-
-          {/* Action 2: Quotation */}
-          <button
-            onClick={() => navigate('/quotations')}
-            className="flex items-center gap-3.5 p-3.5 rounded-xl border border-zinc-200 hover:border-black bg-zinc-50/50 hover:bg-white text-left transition-all group cursor-pointer shadow-2xs"
-          >
-            <div className="w-10 h-10 rounded-xl bg-black text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <FileSpreadsheet size={18} className="text-blue-400" />
-            </div>
-            <div>
-              <span className="font-extrabold text-xs text-black block">
-                Create Price Quotation
-              </span>
-              <span className="text-2xs text-zinc-500">
-                Calculate generator price + GST
-              </span>
-            </div>
-            <ArrowRight size={14} className="text-zinc-300 group-hover:text-black ml-auto shrink-0 transition-transform group-hover:translate-x-1" />
-          </button>
-
-          {/* Action 3: Service */}
-          <button
-            onClick={() => navigate('/service')}
-            className="flex items-center gap-3.5 p-3.5 rounded-xl border border-zinc-200 hover:border-black bg-zinc-50/50 hover:bg-white text-left transition-all group cursor-pointer shadow-2xs"
-          >
-            <div className="w-10 h-10 rounded-xl bg-black text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Wrench size={18} className="text-amber-400" />
-            </div>
-            <div>
-              <span className="font-extrabold text-xs text-black block">
-                Book a Repair / Service
-              </span>
-              <span className="text-2xs text-zinc-500">
-                Send a technician to fix equipment
-              </span>
-            </div>
-            <ArrowRight size={14} className="text-zinc-300 group-hover:text-black ml-auto shrink-0 transition-transform group-hover:translate-x-1" />
+            <Plus size={14} />
+            <span>New Lead</span>
           </button>
         </div>
       </div>
 
-      {/* 3. THE 4 MAIN BUSINESS PILLARS (Clear, Large, Uncluttered) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1: Total Revenue */}
-        <div
-          onClick={() => navigate('/finance')}
-          className="bg-white rounded-2xl p-5 sm:p-6 border border-zinc-200 shadow-xs hover:shadow-card hover:border-black transition-all cursor-pointer flex flex-col justify-between group"
-        >
+      {/* 2. TOP 2-COLUMN BENTO ROW (Spacious 6 + 6) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Card 1 (6 cols): Total Revenue & Division Wallets */}
+        <div className="lg:col-span-6 bg-white rounded-3xl p-6 border border-[#E8E9EC] shadow-xs flex flex-col justify-between gap-6">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 group-hover:text-black">
-                Total Sales Revenue (YTD)
-              </span>
-              <div className="w-7 h-7 rounded-lg bg-black text-white flex items-center justify-center">
-                <TrendingUp size={14} className="text-emerald-400" />
-              </div>
-            </div>
-
-            <div className="mt-3 mb-1">
-              <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block">
-                {m.revenue}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+              <span className="text-xs font-semibold text-[#71717A]">Total Sales Revenue</span>
+              <span className="text-[11px] font-mono font-semibold text-[#22C55E]">
                 {m.revenueDelta}
               </span>
-              <span className="text-2xs text-zinc-500 font-medium">
-                Total Billed Invoices
+            </div>
+
+            <div className="mt-2">
+              <span className="font-display text-3xl sm:text-[32px] font-extrabold text-[#18181B] tracking-tight tabular-nums block">
+                {m.revenue}
               </span>
+              <span className="text-[11px] text-[#71717A] mt-1 block">
+                Billed across {activeEdition ? EDITION_LABELS[activeEdition] : 'all 3 divisions'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 mt-5">
+              <button
+                onClick={() => navigate('/quotations')}
+                className="py-2.5 px-4 rounded-full bg-[#1E1E1E] hover:bg-[#F25C38] text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+              >
+                <FileSpreadsheet size={13} />
+                <span>Create Quote</span>
+              </button>
+              <button
+                onClick={() => navigate('/order-tracker')}
+                className="py-2.5 px-4 rounded-full bg-white hover:bg-[#F2F3F5] text-[#18181B] border border-[#E8E9EC] hover:border-[#1E1E1E] text-xs font-semibold transition-all cursor-pointer inline-flex items-center justify-center gap-1.5"
+              >
+                <Activity size={13} />
+                <span>Track Deals</span>
+              </button>
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between text-2xs text-zinc-600">
-            <span>{m.revenueTarget}</span>
-            <span className="font-bold text-black">{m.revenueAchieved}</span>
+          <div className="pt-4 border-t border-[#E8E9EC]">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-[#71717A] mb-2.5">
+              <span>Divisions</span>
+              <span>Share of total</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {liveDistributionBase.map((divItem) => (
+                <button
+                  key={divItem.key}
+                  onClick={() => handleEditionChange(activeEdition === divItem.key ? 'ALL' : divItem.key)}
+                  className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                    activeEdition === divItem.key
+                      ? 'bg-[#1E1E1E] text-white border-[#1E1E1E]'
+                      : 'bg-[#F2F3F5] hover:bg-white border-transparent hover:border-[#1E1E1E] text-[#18181B]'
+                  }`}
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-wider opacity-75 block">
+                    {divItem.key}
+                  </span>
+                  <span className="font-mono text-sm font-bold block mt-1">{divItem.share}</span>
+                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#22C55E] mt-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" /> Active
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Metric 2: Generators Commissioned */}
-        <div
-          onClick={() => navigate('/generator-sales')}
-          className="bg-white rounded-2xl p-5 sm:p-6 border border-zinc-200 shadow-xs hover:shadow-card hover:border-black transition-all cursor-pointer flex flex-col justify-between group"
-        >
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 group-hover:text-black">
-                {m.unitsTitle}
+        {/* Card 2 (6 cols): 2x2 Clean Metric Tiles */}
+        <div className="lg:col-span-6 bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs grid grid-cols-2 gap-3.5">
+          <button
+            type="button"
+            onClick={() => navigate('/finance')}
+            className="text-left p-4 rounded-2xl bg-gradient-to-br from-[#F25C38] to-[#FA8566] text-white shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-white/90">Division Total</span>
+              <span className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                <TrendingUp size={13} className="text-white" />
               </span>
-              <div className="w-7 h-7 rounded-lg bg-black text-white flex items-center justify-center">
-                <Zap size={14} className="text-blue-400" />
-              </div>
             </div>
+            <div className="mt-5">
+              <span className="font-display text-2xl font-extrabold tracking-tight tabular-nums block">
+                {displayRevenueShort}
+              </span>
+              <span className="text-[11px] font-medium text-white/85 mt-1 block truncate">
+                {m.revenueDelta}
+              </span>
+            </div>
+          </button>
 
-            <div className="mt-3 mb-1">
-              <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block">
+          <button
+            type="button"
+            onClick={() => navigate('/generator-sales')}
+            className="text-left p-4 rounded-2xl bg-[#F2F3F5] border border-transparent hover:border-[#1E1E1E] hover:bg-white transition-all cursor-pointer flex flex-col justify-between"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#71717A]">Units Sold</span>
+              <span className="w-7 h-7 rounded-full bg-white border border-[#E8E9EC] flex items-center justify-center shrink-0">
+                <Zap size={13} className="text-[#18181B]" />
+              </span>
+            </div>
+            <div className="mt-5">
+              <span className="font-display text-2xl font-extrabold text-[#18181B] tracking-tight tabular-nums block">
                 {m.unitsValue}
               </span>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-blue-50 text-blue-800 border border-blue-200">
+              <span className="text-[11px] font-semibold text-[#22C55E] mt-1 block truncate">
                 {m.unitsDelta}
               </span>
-              <span className="text-2xs text-zinc-500 font-medium">
-                {m.unitsSub}
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/service')}
+            className="text-left p-4 rounded-2xl bg-[#F2F3F5] border border-transparent hover:border-[#1E1E1E] hover:bg-white transition-all cursor-pointer flex flex-col justify-between"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#71717A]">Open Repairs</span>
+              <span className="w-7 h-7 rounded-full bg-white border border-[#E8E9EC] flex items-center justify-center shrink-0">
+                <Wrench size={13} className="text-[#F59E0B]" />
               </span>
             </div>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center gap-2 text-2xs">
-            {m.unitsBadges.map((b) => (
-              <span key={b} className="px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 font-bold">
-                {b}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Metric 3: Service Tickets */}
-        <div
-          onClick={() => navigate('/service')}
-          className="bg-white rounded-2xl p-5 sm:p-6 border border-zinc-200 shadow-xs hover:shadow-card hover:border-black transition-all cursor-pointer flex flex-col justify-between group"
-        >
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 group-hover:text-black">
-                Repairs & Field Service
-              </span>
-              <div className="w-7 h-7 rounded-lg bg-black text-white flex items-center justify-center">
-                <Wrench size={14} className="text-amber-400" />
-              </div>
-            </div>
-
-            <div className="mt-3 mb-1">
-              <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block">
+            <div className="mt-5">
+              <span className="font-display text-2xl font-extrabold text-[#18181B] tracking-tight tabular-nums block">
                 {m.serviceOpen}
               </span>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-300">
+              <span className="text-[11px] font-semibold text-[#F59E0B] mt-1 block truncate">
                 {m.serviceVisits}
               </span>
-              <span className="text-2xs text-zinc-500 font-medium">
-                Active Service Orders
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/amc-warranty')}
+            className="text-left p-4 rounded-2xl bg-[#F2F3F5] border border-transparent hover:border-[#1E1E1E] hover:bg-white transition-all cursor-pointer flex flex-col justify-between"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#71717A]">AMC Clients</span>
+              <span className="w-7 h-7 rounded-full bg-white border border-[#E8E9EC] flex items-center justify-center shrink-0">
+                <ShieldCheck size={13} className="text-[#22C55E]" />
               </span>
             </div>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between text-2xs text-zinc-600">
-            <span>{m.serviceOnSite}</span>
-            <span className="font-bold text-black">{m.serviceWorkshop}</span>
-          </div>
-        </div>
-
-        {/* Metric 4: Active AMC */}
-        <div
-          onClick={() => navigate('/amc-warranty')}
-          className="bg-white rounded-2xl p-5 sm:p-6 border border-zinc-200 shadow-xs hover:shadow-card hover:border-black transition-all cursor-pointer flex flex-col justify-between group"
-        >
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-500 group-hover:text-black">
-                Maintenance Contracts (AMC)
-              </span>
-              <div className="w-7 h-7 rounded-lg bg-black text-white flex items-center justify-center">
-                <ShieldCheck size={14} className="text-emerald-400" />
-              </div>
-            </div>
-
-            <div className="mt-3 mb-1">
-              <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block">
+            <div className="mt-5">
+              <span className="font-display text-2xl font-extrabold text-[#18181B] tracking-tight tabular-nums block">
                 {m.amcClients}
               </span>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-rose-50 text-rose-800 border border-rose-300">
+              <span className="text-[11px] font-semibold text-[#EF4444] mt-1 block truncate">
                 {m.amcExpiring}
               </span>
-              <span className="text-2xs text-zinc-500 font-medium">
-                Yearly Regular Contracts
-              </span>
             </div>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between text-2xs text-zinc-600">
-            <span>{m.amcRenewalRate}</span>
-            <span className="font-bold text-black">{m.amcValue}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. SECONDARY OPERATIONAL METRICS (Clean 4 Companion Badges) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div
-          onClick={() => navigate('/crm')}
-          className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs hover:border-black transition-all cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block">
-            Customer Inquiries
-          </span>
-          <span className="font-display text-xl font-black text-black mt-1 block">
-            {m.leadsCount}
-          </span>
-          <span className="text-2xs text-emerald-700 font-bold mt-0.5 block">
-            {m.leadsDelta}
-          </span>
-        </div>
-
-        <div
-          onClick={() => navigate('/quotations')}
-          className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs hover:border-black transition-all cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block">
-            Quotation Win Rate
-          </span>
-          <span className="font-display text-xl font-black text-black mt-1 block">
-            {m.winRate}
-          </span>
-          <span className="text-2xs text-zinc-600 font-medium mt-0.5 block">
-            {m.winSub}
-          </span>
-        </div>
-
-        <div
-          onClick={() => navigate('/inventory')}
-          className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs hover:border-black transition-all cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block">
-            Spare Parts Stock
-          </span>
-          <span className="font-display text-xl font-black text-black mt-1 block">
-            {m.stockValue}
-          </span>
-          <span className="text-2xs text-rose-700 font-bold mt-0.5 block">
-            {m.stockLow}
-          </span>
-        </div>
-
-        <div
-          onClick={() => navigate('/component-lifecycle')}
-          className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs hover:border-black transition-all cursor-pointer"
-        >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block">
-            Service Due for Equipment
-          </span>
-          <span className="font-display text-xl font-black text-black mt-1 block">
-            {m.dueCount}
-          </span>
-          <span className="text-2xs text-amber-700 font-bold mt-0.5 block">
-            {m.dueSub}
-          </span>
-        </div>
-      </div>
-
-      {/* 5. 3D DIGITAL TWIN STUDIO GATEWAY (Clear, Simple & Premium) */}
-      <div className="bg-black text-white rounded-2xl p-6 sm:p-7 border border-zinc-800 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="space-y-2 relative z-10">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-zinc-900 text-emerald-400 border border-zinc-800">
-              3D Interactive Visual Studio
-            </span>
-            <span className="text-2xs text-zinc-400 font-medium">
-              360° Real-time Equipment Models
-            </span>
-          </div>
-
-          <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
-            View Real 3D Generators & Solar Panels
-          </h2>
-
-          <p className="text-xs text-zinc-400 max-w-2xl leading-relaxed">
-            Inspect live 3D models of the Cummins C250D5 diesel engine, Honda silent generator, and rooftop solar plant. Rotate 360 degrees and zoom in to explain equipment to your clients easily.
-          </p>
-        </div>
-
-        <div className="relative z-10 shrink-0">
-          <button
-            onClick={() => navigate('/digital-twin')}
-            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-zinc-100 text-black font-black text-xs transition-all shadow-lg active:scale-95 cursor-pointer"
-          >
-            <span>Open 3D Studio</span>
-            <ArrowRight size={15} />
           </button>
         </div>
+
       </div>
 
-      {/* 6. SALES CHART & BUSINESS BREAKDOWN */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Sales Chart */}
-        <div className="bg-white rounded-2xl p-6 lg:col-span-2 border border-zinc-200 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
-            <div>
-              <h3 className="font-display text-sm font-bold text-black tracking-tight">
-                Monthly Sales Growth (Last 6 Months)
-              </h3>
-              <p className="text-2xs text-zinc-500 mt-0.5">
-                Total money earned per month across Cummins, Honda, and Solar products
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3 text-2xs font-semibold shrink-0">
-              {(!activeEdition || activeEdition === 'CUMMINS') && (
-                <span className="flex items-center gap-1.5 text-zinc-800 font-bold">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-600" /> Cummins DG
-                </span>
-              )}
-              {(!activeEdition || activeEdition === 'HONDA') && (
-                <span className="flex items-center gap-1.5 text-zinc-800 font-bold">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-600" /> Honda Portable
-                </span>
-              )}
-              {(!activeEdition || activeEdition === 'SOLAR') && (
-                <span className="flex items-center gap-1.5 text-zinc-800 font-bold">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-600" /> Solar Plants
-                </span>
-              )}
-            </div>
+      {/* 3. FULL-WIDTH DETAILED MONTHLY REVENUE GRAPHICAL CHART */}
+      <div className="w-full bg-white rounded-3xl p-6 sm:p-7 border border-[#E8E9EC] shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+          <div>
+            <h3 className="font-display text-base font-bold text-[#18181B]">
+              Monthly Revenue & Division Comparison (Last 6 Months)
+            </h3>
+            <p className="text-xs text-[#71717A] mt-0.5">
+              Detailed month-by-month sales performance across Cummins DG, Honda Portable, and Solar Plants
+            </p>
           </div>
 
-          <div className="h-64 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={liveTrendData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="cumminsGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563EB" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#2563EB" stopOpacity={0.0} />
-                  </linearGradient>
-                  <linearGradient id="hondaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#E11D48" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#E11D48" stopOpacity={0.0} />
-                  </linearGradient>
-                  <linearGradient id="solarGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#D97706" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#D97706" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F4F4F5" vertical={false} />
-                <XAxis dataKey="month" stroke="#A1A1AA" fontSize={11} tickLine={false} />
-                <YAxis
-                  stroke="#A1A1AA"
-                  fontSize={11}
-                  tickLine={false}
-                  domain={[0, yAxisCeiling]}
-                  tickFormatter={(v) => `₹${Math.round(v / 100000)}L`}
-                />
-                <Tooltip content={<SimpleChartTooltip />} />
-                {(!activeEdition || activeEdition === 'CUMMINS') && (
-                  <Area
-                    type="monotone"
-                    dataKey="cummins"
-                    name="Cummins DG"
-                    stroke="#2563EB"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#cumminsGrad)"
-                  />
-                )}
-                {(!activeEdition || activeEdition === 'HONDA') && (
-                  <Area
-                    type="monotone"
-                    dataKey="honda"
-                    name="Honda Portable"
-                    stroke="#E11D48"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#hondaGrad)"
-                  />
-                )}
-                {(!activeEdition || activeEdition === 'SOLAR') && (
-                  <Area
-                    type="monotone"
-                    dataKey="solar"
-                    name="Solar Plants"
-                    stroke="#D97706"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#solarGrad)"
-                  />
-                )}
-              </AreaChart>
-            </ResponsiveContainer>
+          <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#18181B]">
+            {(!activeEdition || activeEdition === 'CUMMINS') && (
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-900">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB]" /> Cummins DG
+              </span>
+            )}
+            {(!activeEdition || activeEdition === 'HONDA') && (
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF1ED] text-[#9A3412]">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#F25C38]" /> Honda Portable
+              </span>
+            )}
+            {(!activeEdition || activeEdition === 'SOLAR') && (
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-900">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" /> Solar Plants
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Business Share Donut */}
-        <div className="bg-white rounded-2xl p-6 border border-zinc-200 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="mb-2">
-              <h3 className="font-display text-sm font-bold text-black tracking-tight">
-                Where does our sales come from?
-              </h3>
-              <p className="text-2xs text-zinc-500">Share of {displayRevenueShort} earned</p>
+        <div className="h-72 w-full min-w-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={liveTrendData} margin={{ top: 14, right: 16, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#E8E9EC" vertical={false} />
+              <XAxis dataKey="month" stroke="#71717A" fontSize={12} tickLine={false} axisLine={{ stroke: '#E8E9EC' }} />
+              <YAxis
+                stroke="#71717A"
+                fontSize={12}
+                tickLine={false}
+                axisLine={{ stroke: '#E8E9EC' }}
+                domain={[0, yAxisCeiling]}
+                tickFormatter={(v) => `₹${Math.round(v / 100000)}L`}
+              />
+              <Tooltip content={<SimpleChartTooltip />} />
+              {(!activeEdition || activeEdition === 'CUMMINS') && (
+                <Line
+                  type="monotone"
+                  dataKey="cummins"
+                  name="Cummins DG"
+                  stroke="#2563EB"
+                  strokeWidth={2.5}
+                  dot={{ r: 4, fill: '#FFFFFF', stroke: '#2563EB', strokeWidth: 2 }}
+                  activeDot={{ r: 6, fill: '#2563EB', stroke: '#FFFFFF', strokeWidth: 2 }}
+                />
+              )}
+              {(!activeEdition || activeEdition === 'HONDA') && (
+                <Line
+                  type="monotone"
+                  dataKey="honda"
+                  name="Honda Portable"
+                  stroke="#F25C38"
+                  strokeWidth={2.5}
+                  dot={{ r: 4, fill: '#FFFFFF', stroke: '#F25C38', strokeWidth: 2 }}
+                  activeDot={{ r: 6, fill: '#F25C38', stroke: '#FFFFFF', strokeWidth: 2 }}
+                />
+              )}
+              {(!activeEdition || activeEdition === 'SOLAR') && (
+                <Line
+                  type="monotone"
+                  dataKey="solar"
+                  name="Solar Plants"
+                  stroke="#10B981"
+                  strokeWidth={2.5}
+                  dot={{ r: 4, fill: '#FFFFFF', stroke: '#10B981', strokeWidth: 2 }}
+                  activeDot={{ r: 6, fill: '#10B981', stroke: '#FFFFFF', strokeWidth: 2 }}
+                />
+              )}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* 3. LOWER BENTO ROW: GOAL + SHARE + CLEAN OPERATIONS TABLE */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left (4 cols): Annual Target Progress + Sales Share Donut + 3D Studio */}
+        <div className="lg:col-span-4 space-y-5 flex flex-col justify-between">
+          <div className="bg-white rounded-3xl p-6 border border-[#E8E9EC] shadow-xs">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm font-bold text-[#18181B]">Annual Revenue Goal</span>
+              <span className="text-xs font-mono font-bold text-[#F25C38]">{achievedPct}%</span>
+            </div>
+            <div className="w-full h-3 rounded-full bg-[#F2F3F5] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#F25C38] to-[#FA8566]"
+                style={{ width: `${achievedPct}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-xs mt-2.5">
+              <span className="font-semibold text-[#18181B]">{m.revenue}</span>
+              <span className="text-[#71717A]">{m.revenueTarget}</span>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl p-6 border border-[#E8E9EC] shadow-xs">
+            <div className="flex items-center justify-between mb-2">
+              <div>
+                <h3 className="font-display text-sm font-bold text-[#18181B]">
+                  Sales Breakdown
+                </h3>
+                <p className="text-[11px] text-[#71717A]">Share of {displayRevenueShort}</p>
+              </div>
+              <button
+                onClick={() => navigate('/digital-twin')}
+                className="px-3 py-1.5 rounded-full bg-[#1E1E1E] hover:bg-[#F25C38] text-white text-[11px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-1"
+              >
+                <Rotate3d size={12} />
+                <span>3D Studio</span>
+              </button>
             </div>
 
-            <div className="h-44 w-full min-w-0 relative">
+            <div className="h-36 w-full min-w-0 relative">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={visibleDistribution}
-                    innerRadius={50}
-                    outerRadius={72}
+                    innerRadius={44}
+                    outerRadius={62}
                     paddingAngle={visibleDistribution.length > 1 ? 4 : 0}
                     dataKey="value"
                   >
@@ -918,130 +744,150 @@ export const Dashboard = () => {
                       fontSize: '12px',
                       padding: '8px 12px',
                     }}
-                    itemStyle={{
-                      color: '#FFFFFF',
-                      fontWeight: 700,
-                    }}
-                    labelStyle={{
-                      color: '#FA8566',
-                      fontWeight: 700,
-                    }}
+                    itemStyle={{ color: '#FFFFFF', fontWeight: 700 }}
+                    labelStyle={{ color: '#FA8566', fontWeight: 700 }}
                   />
                 </PieChart>
               </ResponsiveContainer>
 
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-[10px] uppercase font-bold text-zinc-400">
-                  {activeEdition ? `${activeEdition} Sales` : 'Total Sales'}
+                <span className="text-[10px] uppercase font-bold text-[#71717A]">
+                  {activeEdition || 'Total'}
                 </span>
-                <span className="font-display font-extrabold text-sm text-black">{displayRevenueShort}</span>
+                <span className="font-display font-bold text-sm text-[#18181B]">{displayRevenueShort}</span>
               </div>
             </div>
-          </div>
 
-          <div className="space-y-2 pt-3 border-t border-zinc-100 text-xs">
-            {visibleDistribution.map((item) => (
-              <div key={item.name} className="flex items-center justify-between">
-                <div>
+            <div className="space-y-1.5 pt-3 border-t border-[#E8E9EC] text-xs">
+              {visibleDistribution.map((item) => (
+                <div key={item.name} className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                    <span className="text-zinc-900 font-bold">{item.name}</span>
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
+                    <span className="text-[#18181B] font-medium">{item.name}</span>
                   </span>
-                  <span className="text-[10px] text-zinc-400 block ml-4.5">{item.desc}</span>
+                  <span className="font-mono font-bold text-[#18181B] tabular-nums">{item.share}</span>
                 </div>
-                <span className="font-mono font-bold text-black tabular-nums">
-                  {item.share}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 7. TODAY'S TASKS & ALERTS (What needs attention today?) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* AMC Renewals Due */}
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs">
-          <div className="flex items-center justify-between mb-3.5">
-            <div>
-              <h3 className="font-display text-sm font-bold text-black flex items-center gap-2">
-                <ShieldCheck size={16} className="text-black" />
-                <span>Customer Maintenance Renewals (Due Soon)</span>
-              </h3>
-              <p className="text-2xs text-zinc-500">Call these clients to renew their yearly service contract</p>
+              ))}
             </div>
-            <button
-              onClick={() => navigate('/amc-warranty')}
-              className="text-xs text-black font-bold hover:underline"
-            >
-              View All ({m.amcClients.split(' ')[0]})
-            </button>
-          </div>
-
-          <div className="space-y-2.5">
-            {visibleRenewals.map((r, i) => (
-              <div
-                key={i}
-                className="p-3 bg-zinc-50 rounded-xl border border-zinc-200/80 flex items-center justify-between text-xs"
-              >
-                <div>
-                  <p className="font-bold text-black leading-snug">{r.customer}</p>
-                  <p className="text-[11px] text-zinc-500 mt-0.5">{r.model}</p>
-                  <a href={`tel:${r.phone}`} className="inline-flex items-center gap-1 text-2xs font-semibold text-emerald-700 mt-1">
-                    <Phone size={10} /> Call Client: {r.phone}
-                  </a>
-                </div>
-                <div className="text-right shrink-0">
-                  <span className="text-2xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded">
-                    {r.expiry}
-                  </span>
-                  <p className="text-xs font-mono font-bold text-black mt-1 tabular-nums">
-                    {formatCurrency(r.amount)}
-                  </p>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
 
-        {/* Generator Part Service Due */}
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs">
-          <div className="flex items-center justify-between mb-3.5">
-            <div>
-              <h3 className="font-display text-sm font-bold text-black flex items-center gap-2">
-                <Cpu size={16} className="text-black" />
-                <span>Generators Due for Filter & Oil Service</span>
-              </h3>
-              <p className="text-2xs text-zinc-500">Regular 250-hour B-checks to prevent engine breakdown</p>
-            </div>
-            <button
-              onClick={() => navigate('/component-lifecycle')}
-              className="text-xs text-black font-bold hover:underline"
-            >
-              Manage ({m.dueCount.split(' ')[0]})
-            </button>
-          </div>
+        {/* Right (8 cols): Clean Operations Table (Inspired by Reference Recent Activities) */}
+        <div className="lg:col-span-8 bg-white rounded-3xl p-6 border border-[#E8E9EC] shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 className="font-display text-base font-bold text-[#18181B]">
+                  Upcoming Renewals & Service Queue
+                </h3>
+                <p className="text-xs text-[#71717A]">
+                  Priority customer follow-ups and equipment due for maintenance
+                </p>
+              </div>
 
-          <div className="space-y-2.5">
-            {visibleDueItems.map((c, i) => (
-              <div
-                key={i}
-                className="p-3 bg-zinc-50 rounded-xl border border-zinc-200/80 flex items-center justify-between text-xs"
-              >
-                <div>
-                  <p className="font-bold text-black leading-snug">{c.component}</p>
-                  <p className="text-[11px] text-zinc-500 mt-0.5">{c.unit}</p>
-                </div>
-                <span
-                  className={`text-2xs font-bold px-2 py-0.5 rounded border ${c.status === 'Immediate'
-                    ? 'bg-rose-50 text-rose-800 border-rose-200'
-                    : 'bg-amber-50 text-amber-800 border-amber-200'
+              <div className="flex items-center gap-2">
+                <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#F2F3F5] border border-[#E8E9EC]">
+                  <button
+                    type="button"
+                    onClick={() => setAttentionTab('renewals')}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                      attentionTab === 'renewals' ? 'bg-[#1E1E1E] text-white' : 'text-[#71717A] hover:text-[#18181B]'
                     }`}
+                  >
+                    AMC Renewals ({visibleRenewals.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAttentionTab('parts')}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                      attentionTab === 'parts' ? 'bg-[#1E1E1E] text-white' : 'text-[#71717A] hover:text-[#18181B]'
+                    }`}
+                  >
+                    Parts Due ({visibleDueItems.length})
+                  </button>
+                </div>
+                <button
+                  onClick={() => navigate(attentionTab === 'renewals' ? '/amc-warranty' : '/component-lifecycle')}
+                  className="px-3 py-1.5 rounded-full border border-[#E8E9EC] hover:border-[#1E1E1E] text-xs font-semibold text-[#18181B] transition-colors cursor-pointer inline-flex items-center gap-1"
                 >
-                  {c.status}
-                </span>
+                  <span>View All</span>
+                  <ArrowRight size={12} />
+                </button>
               </div>
-            ))}
+            </div>
+
+            <div className="overflow-x-auto">
+              {attentionTab === 'renewals' ? (
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#F2F3F5] text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">
+                      <th className="py-2.5 px-4 rounded-l-xl">Customer</th>
+                      <th className="py-2.5 px-4">Equipment / Contract</th>
+                      <th className="py-2.5 px-4">Value</th>
+                      <th className="py-2.5 px-4">Status</th>
+                      <th className="py-2.5 px-4 rounded-r-xl text-right">Contact</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E8E9EC] text-xs">
+                    {visibleRenewals.map((r, i) => (
+                      <tr key={i} className="hover:bg-[#F7F7F7] transition-colors">
+                        <td className="py-3.5 px-4 font-bold text-[#18181B]">{r.customer}</td>
+                        <td className="py-3.5 px-4 text-[#71717A]">{r.model}</td>
+                        <td className="py-3.5 px-4 font-mono font-bold text-[#18181B] tabular-nums">{formatCurrency(r.amount)}</td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#EF4444]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
+                            {r.expiry}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <a href={`tel:${r.phone}`} className="inline-flex items-center gap-1 font-semibold text-[#22C55E] hover:underline">
+                            <Phone size={11} /> {r.phone}
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#F2F3F5] text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">
+                      <th className="py-2.5 px-4 rounded-l-xl">Component / Service</th>
+                      <th className="py-2.5 px-4">Generator & Client</th>
+                      <th className="py-2.5 px-4 rounded-r-xl text-right">Priority</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E8E9EC] text-xs">
+                    {visibleDueItems.map((c, i) => (
+                      <tr key={i} className="hover:bg-[#F7F7F7] transition-colors">
+                        <td className="py-3.5 px-4 font-bold text-[#18181B]">{c.component}</td>
+                        <td className="py-3.5 px-4 text-[#71717A]">{c.unit}</td>
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <span className={`inline-flex items-center gap-1.5 font-semibold ${c.status === 'Immediate' ? 'text-[#EF4444]' : 'text-[#F59E0B]'}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${c.status === 'Immediate' ? 'bg-[#EF4444]' : 'bg-[#F59E0B]'}`} />
+                            {c.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-4 pt-3.5 border-t border-[#E8E9EC] flex flex-wrap items-center justify-between gap-2 text-xs text-[#71717A]">
+            <span>
+              Inquiries: <strong className="text-[#18181B]">{m.leadsCount}</strong> · Win Rate: <strong className="text-[#18181B]">{m.winRate}</strong> · Stock Value: <strong className="text-[#18181B] font-mono">{m.stockValue}</strong>
+            </span>
+            <button
+              onClick={() => navigate('/reports')}
+              className="font-semibold text-[#18181B] hover:text-[#F25C38] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Open Full Reports</span>
+              <ArrowRight size={12} />
+            </button>
           </div>
         </div>
       </div>

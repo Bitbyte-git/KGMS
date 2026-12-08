@@ -7,6 +7,7 @@ const InstalledComponent = require('../component-lifecycle/installedComponent.mo
 const StockBalance = require('../inventory/stockBalance.model');
 const Product = require('../inventory/product.model');
 const ExternalInvoice = require('../finance/externalInvoice.model');
+const PaymentRecord = require('../finance/paymentRecord.model');
 
 class ReportsService {
   async getDashboardMetrics(editionFilter = {}) {
@@ -24,6 +25,7 @@ class ReportsService {
       dueComponentsCount,
       revenueByEdition,
       monthlyTrendRows,
+      monthlyPaymentRows,
     ] = await Promise.all([
       // 1. Total revenue YTD
       SalesOrder.aggregate([
@@ -89,7 +91,7 @@ class ReportsService {
           $match: {
             isDeleted: false,
             status: { $ne: 'CANCELLED' },
-            createdAt: { $gte: new Date(new Date().setMonth(new Date().getMonth() - 5)) },
+            createdAt: { $gte: new Date(now.getFullYear(), now.getMonth() - 5, 1) },
           },
         },
         {
@@ -100,6 +102,26 @@ class ReportsService {
               edition: '$businessEdition',
             },
             total: { $sum: '$totalAmount' },
+          },
+        },
+        { $sort: { '_id.year': 1, '_id.month': 1 } },
+      ]),
+
+      // 11. Monthly collected payments (so new payments reflect immediately in the payment month)
+      PaymentRecord.aggregate([
+        {
+          $match: {
+            paymentDate: { $gte: new Date(now.getFullYear(), now.getMonth() - 5, 1) },
+          },
+        },
+        {
+          $group: {
+            _id: {
+              year: { $year: '$paymentDate' },
+              month: { $month: '$paymentDate' },
+              edition: '$businessEdition',
+            },
+            total: { $sum: '$amount' },
           },
         },
         { $sort: { '_id.year': 1, '_id.month': 1 } },
@@ -118,7 +140,7 @@ class ReportsService {
         SOLAR: 0,
       });
     }
-    for (const row of monthlyTrendRows || []) {
+    for (const row of [...(monthlyTrendRows || []), ...(monthlyPaymentRows || [])]) {
       const key = `${row._id.year}-${String(row._id.month).padStart(2, '0')}`;
       if (!trendMap.has(key)) {
         trendMap.set(key, {

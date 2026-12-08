@@ -53,12 +53,23 @@ export const OrderTrackerModule = () => {
   const [contracts, setContracts] = useState([]);
   const [warranties, setWarranties] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  const [generators, setGenerators] = useState([]);
 
   // Move to Next Step with Admin Comment Modal
   const [moveTarget, setMoveTarget] = useState(null);
   const [stepComment, setStepComment] = useState('');
   const [stepDate, setStepDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [coverageMode, setCoverageMode] = useState('WARRANTY');
+  const [selectedGenId, setSelectedGenId] = useState('');
+  const [amcValue, setAmcValue] = useState('45000');
   const [movingStep, setMovingStep] = useState(false);
+
+  // Quotation Approval Workflow Modal
+  const [approvalTarget, setApprovalTarget] = useState(null);
+  const [approvalDecision, setApprovalDecision] = useState('APPROVED');
+  const [approvalComment, setApprovalComment] = useState('');
+  const [convertAfterApprove, setConvertAfterApprove] = useState(true);
+  const [submittingApproval, setSubmittingApproval] = useState(false);
   const [stepCommentsMap, setStepCommentsMap] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('kgms_tracker_step_comments') || '{}');
@@ -90,13 +101,14 @@ export const OrderTrackerModule = () => {
     try {
       const params = { limit: 100 };
       if (activeEdition) params.edition = activeEdition;
-      const [enqRes, qtRes, ordRes, amcRes, wtyRes, invRes] = await Promise.all([
+      const [enqRes, qtRes, ordRes, amcRes, wtyRes, invRes, genRes] = await Promise.all([
         crmService.getEnquiries(params).catch(() => ({ data: [] })),
         quotationService.getQuotations(params).catch(() => ({ data: [] })),
         salesOrderService.getOrders(params).catch(() => ({ data: [] })),
         amcWarrantyService.getContracts(params).catch(() => ({ data: [] })),
         amcWarrantyService.getWarranties(params).catch(() => ({ data: [] })),
         financeService.getInvoices(params).catch(() => ({ data: [] })),
+        salesOrderService.getGenerators(params).catch(() => ({ data: [] })),
       ]);
       setEnquiries(enqRes.data || []);
       setQuotations(qtRes.data || []);
@@ -104,6 +116,7 @@ export const OrderTrackerModule = () => {
       setContracts(amcRes.data || []);
       setWarranties(wtyRes.data || []);
       setInvoices(invRes.data || []);
+      setGenerators(genRes.data || []);
     } catch {
       toast.error('Failed to load end-to-end tracking data');
     } finally {
@@ -428,6 +441,19 @@ export const OrderTrackerModule = () => {
                         Revised v{j.quotation.version}
                       </span>
                     )}
+                    {j.quotation?.status && !j.order && (
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase border ${
+                          ['APPROVED', 'ACCEPTED', 'CONVERTED'].includes(j.quotation.status)
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : j.quotation.status === 'REJECTED'
+                            ? 'bg-rose-50 text-rose-800 border-rose-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
+                      >
+                        Quote: {j.quotation.status.replace(/_/g, ' ')}
+                      </span>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500 mt-1">
                     {j.phone && (
@@ -484,19 +510,37 @@ export const OrderTrackerModule = () => {
                       <span>Paid Invoice PDF</span>
                     </button>
                   )}
-                  {j.currentStepIdx < 5 && (
+                  {j.currentStepIdx === 1 &&
+                  j.quotation?._id &&
+                  !['APPROVED', 'ACCEPTED', 'CONVERTED'].includes(j.quotation.status) ? (
                     <button
                       type="button"
                       onClick={() => {
-                        setMoveTarget(j);
-                        setStepComment('');
-                        setStepDate(new Date().toISOString().split('T')[0]);
+                        setApprovalTarget(j);
+                        setApprovalDecision('APPROVED');
+                        setApprovalComment('');
+                        setConvertAfterApprove(true);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black hover:bg-zinc-800 text-white text-[11px] font-extrabold transition-all cursor-pointer shadow-xs"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F25C38] hover:bg-[#1E1E1E] text-white text-[11px] font-extrabold transition-all cursor-pointer shadow-xs"
                     >
-                      <span>Move to {STEPS[j.currentStepIdx + 1]?.label}</span>
+                      <span>Review / Approve Quote</span>
                       <ArrowRight size={12} />
                     </button>
+                  ) : (
+                    j.currentStepIdx < 5 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMoveTarget(j);
+                          setStepComment('');
+                          setStepDate(new Date().toISOString().split('T')[0]);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black hover:bg-zinc-800 text-white text-[11px] font-extrabold transition-all cursor-pointer shadow-xs"
+                      >
+                        <span>Move to {STEPS[j.currentStepIdx + 1]?.label}</span>
+                        <ArrowRight size={12} />
+                      </button>
+                    )
                   )}
                 </div>
               </div>
@@ -512,7 +556,17 @@ export const OrderTrackerModule = () => {
                     <button
                       key={st.key}
                       onClick={() => {
-                        if ((isCurrent || isNext) && j.currentStepIdx < 5) {
+                        if (
+                          (isCurrent || isNext) &&
+                          j.currentStepIdx === 1 &&
+                          j.quotation?._id &&
+                          !['APPROVED', 'ACCEPTED', 'CONVERTED'].includes(j.quotation.status)
+                        ) {
+                          setApprovalTarget(j);
+                          setApprovalDecision('APPROVED');
+                          setApprovalComment('');
+                          setConvertAfterApprove(true);
+                        } else if ((isCurrent || isNext) && j.currentStepIdx < 5) {
                           setMoveTarget(j);
                           setStepComment('');
                           setStepDate(new Date().toISOString().split('T')[0]);
@@ -570,6 +624,154 @@ export const OrderTrackerModule = () => {
         )}
       </div>
 
+      {/* Quotation Approval Workflow Modal (Approve / Reject with Comments) */}
+      <Modal
+        isOpen={Boolean(approvalTarget)}
+        onClose={() => setApprovalTarget(null)}
+        title={`Quotation Approval · ${approvalTarget?.quotation?.quotationNumber || ''}`}
+        subtitle={`${approvalTarget?.customerName || 'Customer'} · ${formatCurrency(approvalTarget?.value || 0)}`}
+        size="md"
+      >
+        {approvalTarget && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (approvalComment.trim().length < 3) {
+                toast.error('Please enter an approval or rejection comment (at least 3 characters).');
+                return;
+              }
+              const qId = approvalTarget.quotation?._id;
+              if (!qId) return;
+              setSubmittingApproval(true);
+              try {
+                await quotationService.approveQuotation(qId, {
+                  decision: approvalDecision,
+                  comments: approvalComment.trim(),
+                });
+
+                if (approvalDecision === 'APPROVED' && convertAfterApprove) {
+                  try {
+                    await salesOrderService.convertFromQuotation({
+                      quotationId: qId,
+                      notes: approvalComment.trim(),
+                    });
+                    toast.success('Quotation approved & converted to Sales Order!');
+                    saveStepComment(approvalTarget.id, '2. Quote', '3. Order & Stock', approvalComment);
+                  } catch (convErr) {
+                    toast.success('Quotation approved! (Order conversion needs stock check: ' + (convErr.response?.data?.message || 'Check Orders') + ')');
+                    saveStepComment(approvalTarget.id, '2. Quote', 'Approved', approvalComment);
+                  }
+                } else {
+                  toast.success(
+                    approvalDecision === 'APPROVED'
+                      ? 'Quotation approved successfully'
+                      : 'Quotation rejected with feedback'
+                  );
+                  saveStepComment(
+                    approvalTarget.id,
+                    '2. Quote',
+                    approvalDecision === 'APPROVED' ? 'Approved' : 'Rejected',
+                    approvalComment
+                  );
+                }
+
+                setApprovalTarget(null);
+                fetchAll();
+              } catch (err) {
+                toast.error(err.response?.data?.message || 'Failed to submit approval decision');
+              } finally {
+                setSubmittingApproval(false);
+              }
+            }}
+            className="space-y-4"
+          >
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#F2F3F5] border border-[#E8E9EC]">
+              <button
+                type="button"
+                onClick={() => setApprovalDecision('APPROVED')}
+                className={`py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  approvalDecision === 'APPROVED'
+                    ? 'bg-[#1E1E1E] text-white shadow-xs'
+                    : 'text-[#71717A] hover:text-[#18181B]'
+                }`}
+              >
+                Approve Quotation
+              </button>
+              <button
+                type="button"
+                onClick={() => setApprovalDecision('REJECTED')}
+                className={`py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  approvalDecision === 'REJECTED'
+                    ? 'bg-[#EF4444] text-white shadow-xs'
+                    : 'text-[#71717A] hover:text-[#18181B]'
+                }`}
+              >
+                Reject Quotation
+              </button>
+            </div>
+
+            {approvalDecision === 'APPROVED' && (
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#F7F7F7] border border-[#E8E9EC] text-xs font-semibold text-[#18181B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={convertAfterApprove}
+                  onChange={(e) => setConvertAfterApprove(e.target.checked)}
+                  className="rounded border-zinc-300 text-[#F25C38] focus:ring-[#F25C38]"
+                />
+                <span>Also convert to Sales Order (3. Order & Stock) immediately</span>
+              </label>
+            )}
+
+            <div>
+              <label className="label-base">
+                {approvalDecision === 'APPROVED' ? 'Admin Approval Remarks *' : 'Rejection Reason / Feedback *'}
+              </label>
+              <textarea
+                rows={3}
+                value={approvalComment}
+                onChange={(e) => setApprovalComment(e.target.value)}
+                placeholder={
+                  approvalDecision === 'APPROVED'
+                    ? 'e.g. Pricing & margin verified; approved for order confirmation...'
+                    : 'e.g. Discount exceeds threshold; revise unit pricing...'
+                }
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E9EC] bg-white text-xs text-[#18181B] placeholder-zinc-400 focus:outline-none focus:border-[#1E1E1E] resize-none"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E8E9EC]">
+              <button
+                type="button"
+                onClick={() => {
+                  setApprovalTarget(null);
+                  navigate('/quotations');
+                }}
+                className="text-xs font-bold text-[#71717A] hover:text-[#18181B] underline cursor-pointer"
+              >
+                Open Price Quotes
+              </button>
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="secondary" onClick={() => setApprovalTarget(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant={approvalDecision === 'REJECTED' ? 'danger' : 'primary'}
+                  loading={submittingApproval}
+                >
+                  {approvalDecision === 'APPROVED'
+                    ? convertAfterApprove
+                      ? 'Approve & Create Order'
+                      : 'Approve Quote'
+                    : 'Reject Quote'}
+                </Button>
+              </div>
+            </div>
+          </form>
+        )}
+      </Modal>
+
       {/* Move to Next Step Modal (Requires Admin Comment) */}
       <Modal
         isOpen={Boolean(moveTarget)}
@@ -616,19 +818,82 @@ export const OrderTrackerModule = () => {
                   toast.success(`Marked Delivered with admin comment`);
                 } else if (moveTarget.currentStepIdx === 3) {
                   // Delivered -> Warranty / AMC
-                  toast.success(`Comment logged. Opening ${toStep.label}...`);
-                  saveStepComment(moveTarget.id, fromStep.label, toStep.label, stepComment);
-                  setMoveTarget(null);
-                  navigate(toStep.path);
-                  return;
+                  const custId =
+                    moveTarget.order?.customer?._id ||
+                    moveTarget.order?.customer ||
+                    moveTarget.quotation?.customer?._id ||
+                    moveTarget.quotation?.customer;
+                  let genId = selectedGenId;
+                  if (!genId) {
+                    const matched = generators.find(
+                      (g) =>
+                        String(g.salesOrder?._id || g.salesOrder) === String(moveTarget.order?._id) ||
+                        String(g.customer?._id || g.customer) === String(custId)
+                    );
+                    genId = matched?._id || generators[0]?._id || '';
+                  }
+                  if (!genId && moveTarget.order?._id) {
+                    const allocRes = await salesOrderService.allocateGenerator(moveTarget.order._id, {
+                      serialNumber: `${moveTarget.edition?.slice(0, 3) || 'GEN'}-${Date.now().toString().slice(-6)}`,
+                      model: moveTarget.order?.orderedItems?.[0]?.description || `${moveTarget.edition} DG Set`,
+                      kvaRating: 125,
+                    });
+                    genId = allocRes?.data?.generator?._id || allocRes?.data?._id || '';
+                  }
+                  if (!genId || !custId) {
+                    toast.error('Customer or generator record missing for warranty registration.');
+                    setMovingStep(false);
+                    return;
+                  }
+                  const start = new Date(stepDate || Date.now());
+                  const end = new Date(start);
+                  end.setFullYear(end.getFullYear() + (coverageMode === 'WARRANTY' ? 2 : 1));
+
+                  if (coverageMode === 'AMC') {
+                    await amcWarrantyService.createContract({
+                      generator: genId,
+                      customer: custId,
+                      businessEdition: moveTarget.edition || 'CUMMINS',
+                      contractType: 'COMPREHENSIVE',
+                      startDate: start.toISOString(),
+                      endDate: end.toISOString(),
+                      visitsPerYear: 4,
+                      partsIncluded: true,
+                      labourIncluded: true,
+                      coverageDetails: stepComment.trim(),
+                      contractValue: Number(amcValue) || 45000,
+                    });
+                    toast.success('1-Year AMC Contract activated!');
+                  } else {
+                    await amcWarrantyService.registerWarranty({
+                      generator: genId,
+                      customer: custId,
+                      businessEdition: moveTarget.edition || 'CUMMINS',
+                      startDate: start.toISOString(),
+                      endDate: end.toISOString(),
+                      coverageScope: stepComment.trim(),
+                    });
+                    toast.success('2-Year OEM Warranty activated!');
+                  }
                 } else if (moveTarget.currentStepIdx === 4) {
                   // Warranty / AMC -> Billed
-                  await financeService.syncBilling().catch(() => {});
-                  toast.success(`Comment logged. Opening ${toStep.label}...`);
-                  saveStepComment(moveTarget.id, fromStep.label, toStep.label, stepComment);
-                  setMoveTarget(null);
-                  navigate(toStep.path);
-                  return;
+                  const custId =
+                    moveTarget.order?.customer?._id ||
+                    moveTarget.order?.customer ||
+                    moveTarget.quotation?.customer?._id ||
+                    moveTarget.quotation?.customer;
+                  const total = Number(moveTarget.value) || 0;
+                  const subtotal = Math.round(total / 1.18);
+                  const taxAmount = Math.max(0, total - subtotal);
+                  await financeService.createInvoice({
+                    customer: custId || undefined,
+                    salesOrder: moveTarget.order?._id || undefined,
+                    businessEdition: moveTarget.edition || 'CUMMINS',
+                    subtotal,
+                    taxAmount,
+                    totalAmount: total,
+                  });
+                  toast.success('Tax Invoice generated & deal billed!');
                 }
 
                 saveStepComment(moveTarget.id, fromStep.label, toStep.label, stepComment);
@@ -664,6 +929,64 @@ export const OrderTrackerModule = () => {
                   required
                   className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs text-black focus:outline-none focus:border-black"
                 />
+              </div>
+            )}
+
+            {moveTarget.currentStepIdx === 3 && (
+              <div className="space-y-3">
+                <div>
+                  <label className="label-base">Coverage Activation Type *</label>
+                  <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#F2F3F5] border border-[#E8E9EC]">
+                    <button
+                      type="button"
+                      onClick={() => setCoverageMode('WARRANTY')}
+                      className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        coverageMode === 'WARRANTY' ? 'bg-[#1E1E1E] text-white' : 'text-[#71717A] hover:text-[#18181B]'
+                      }`}
+                    >
+                      2-Year OEM Warranty
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCoverageMode('AMC')}
+                      className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        coverageMode === 'AMC' ? 'bg-[#1E1E1E] text-white' : 'text-[#71717A] hover:text-[#18181B]'
+                      }`}
+                    >
+                      1-Year AMC Contract
+                    </button>
+                  </div>
+                </div>
+                {generators.length > 0 && (
+                  <div>
+                    <label className="label-base">Generator Unit (Optional — Auto-matched if blank)</label>
+                    <select
+                      value={selectedGenId}
+                      onChange={(e) => setSelectedGenId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs text-black focus:outline-none focus:border-black"
+                    >
+                      <option value="">Auto-match / Allocate from Order</option>
+                      {generators.map((g) => (
+                        <option key={g._id} value={g._id}>
+                          {g.serialNumber} — {g.model}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {coverageMode === 'AMC' && (
+                  <div>
+                    <label className="label-base">Annual AMC Contract Value (INR) *</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={amcValue}
+                      onChange={(e) => setAmcValue(e.target.value)}
+                      required
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-xs text-black focus:outline-none focus:border-black"
+                    />
+                  </div>
+                )}
               </div>
             )}
 
