@@ -1,0 +1,95 @@
+const BUSINESS_EDITIONS = ['HONDA', 'CUMMINS', 'SOLAR'];
+
+const MODULES = [
+  'crm',
+  'quotations',
+  'generatorSales',
+  'inventory',
+  'service',
+  'amcWarranty',
+  'componentLifecycle',
+  'finance',
+  'reports',
+  'administration',
+];
+
+const ACTIONS = ['view', 'create', 'edit', 'delete', 'approve', 'export', 'assign', 'configure'];
+
+const ENQUIRY_STATUSES = [
+  'NEW', 'ASSIGNED', 'IN_DISCUSSION', 'QUALIFIED',
+  'QUOTATION_SENT', 'WON', 'LOST', 'ON_HOLD',
+];
+
+const QUOTATION_STATUSES = [
+  'DRAFT', 'SUBMITTED', 'UNDER_APPROVAL', 'APPROVED', 'SENT',
+  'ACCEPTED', 'REJECTED', 'REVISED', 'CONVERTED', 'EXPIRED', 'CANCELLED',
+];
+
+const SALES_ORDER_STATUSES = [
+  'CONFIRMED', 'ALLOCATED', 'DELIVERY_SCHEDULED', 'DELIVERED',
+  'INSTALLATION_SCHEDULED', 'INSTALLATION_IN_PROGRESS',
+  'COMMISSIONING', 'HANDED_OVER', 'CLOSED',
+];
+
+const SERVICE_TYPES = ['PREVENTIVE', 'BREAKDOWN', 'AMC_VISIT', 'WARRANTY_CLAIM', 'PAID_SERVICE'];
+
+const SERVICE_STATUSES = [
+  'NEW', 'UNDER_REVIEW', 'ASSIGNED', 'SCHEDULED', 'IN_PROGRESS',
+  'WAITING_FOR_PARTS', 'ON_HOLD', 'COMPLETED', 'CANCELLED',
+];
+
+const AMC_STATUSES = ['DRAFT', 'ACTIVE', 'SUSPENDED', 'RENEWED', 'EXPIRED', 'TERMINATED'];
+
+const WARRANTY_STATUSES = ['ACTIVE', 'CLAIMED', 'EXPIRED', 'VOIDED'];
+
+const COMPONENT_STATUSES = [
+  'ACTIVE', 'DUE_FOR_SERVICE', 'OVERDUE', 'REPLACED', 'EXPIRED', 'OBSOLETE',
+];
+
+const NOTIFICATION_TYPES = [
+  'COMPONENT_DUE',
+  'COMPONENT_OVERDUE',
+  'AMC_RENEWAL',
+  'WARRANTY_EXPIRY',
+  'SERVICE_ASSIGNED',
+  'SERVICE_SCHEDULED',
+  'FOLLOW_UP_DUE',
+  'QUOTATION_APPROVAL_REQUIRED',
+  'QUOTATION_ACCEPTED',
+  'SALES_ORDER_STATUS',
+  'LOW_STOCK',
+  'BILLING_SYNC_FAILED',
+];
+
+const AUDIT_ACTIONS = ['CREATE', 'UPDATE', 'DELETE', 'APPROVE', 'REJECT', 'ASSIGN', 'LOGIN', 'LOGOUT', 'EXPORT'];
+
+const SYSTEM_ROLES = [
+  'Super Admin',
+  'Administrator',
+  'Management',
+  'Sales Manager',
+  'Sales Executive',
+  'Inventory Manager',
+  'Service Manager',
+  'Service Technician',
+  'Finance Manager',
+  'Accounts Executive',
+  'Reports Viewer',
+];
+
+module.exports = {
+  BUSINESS_EDITIONS,
+  MODULES,
+  ACTIONS,
+  ENQUIRY_STATUSES,
+  QUOTATION_STATUSES,
+  SALES_ORDER_STATUSES,
+  SERVICE_TYPES,
+  SERVICE_STATUSES,
+  AMC_STATUSES,
+  WARRANTY_STATUSES,
+  COMPONENT_STATUSES,
+  NOTIFICATION_TYPES,
+  AUDIT_ACTIONS,
+  SYSTEM_ROLES,
+};

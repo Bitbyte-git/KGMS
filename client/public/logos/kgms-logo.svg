@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 48" fill="none">
+  <rect x="2" y="6" width="36" height="36" rx="8" fill="#1A9B8C"/>
+  <path d="M10 24L20 14L30 24L20 34L10 24Z" fill="#F8F7F4" opacity="0.3"/>
+  <path d="M15 17L22 24L15 31" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="22" cy="24" r="2.5" fill="#FFFFFF"/>
+  <text x="48" y="27" font-family="'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-weight="700" font-size="19" fill="#1F2937" letter-spacing="-0.5">KGMS<tspan fill="#1A9B8C"> ENERGY</tspan></text>
+  <text x="49" y="38" font-family="'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-weight="600" font-size="8.5" fill="#6B7280" letter-spacing="1.5">ENTERPRISE ERP</text>
+</svg>
+

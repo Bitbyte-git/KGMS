@@ -1,0 +1,342 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --sidebar-width: 260px;
+    --sidebar-collapsed-width: 76px;
+    --header-height: 64px;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+    width: 100%;
+    max-width: 100vw;
+  }
+
+  body {
+    @apply text-slate-900;
+    min-height: 100vh;
+    overflow-x: hidden;
+    width: 100%;
+    max-width: 100vw;
+    background-color: #FAFAFA;
+  }
+
+  #root {
+    overflow-x: hidden;
+    width: 100%;
+    max-width: 100vw;
+    min-height: 100vh;
+  }
+
+  /* Luxury Slim Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: #CBD5E1;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #94A3B8;
+  }
+
+  /* Focus ring */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-black/20 ring-offset-2 ring-offset-white;
+  }
+}
+
+@layer components {
+
+  /* ── Page layout helpers ───────────────────────────── */
+  .page-container {
+    @apply px-4 sm:px-6 lg:px-8 py-6 max-w-screen-2xl mx-auto w-full min-w-0 overflow-x-hidden;
+  }
+
+  .page-header {
+    @apply flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4;
+  }
+
+  .page-title {
+    font-family: 'Outfit', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    @apply text-2xl font-bold tracking-tight text-brand-slate sm:text-3xl;
+  }
+
+  .page-subtitle {
+    @apply text-sm text-brand-muted mt-1 leading-relaxed font-normal;
+  }
+
+  /* ── Luxury Card ──────────────────────────────────── */
+  .card {
+    @apply bg-brand-surface rounded-2xl shadow-card border border-brand-border/80 transition-all duration-200;
+  }
+
+  .card-hoverable {
+    @apply card hover:shadow-card-hover hover:border-slate-300;
+  }
+
+  .card-header {
+    @apply px-6 py-4.5 border-b border-brand-border/60 flex items-center justify-between bg-white/60 backdrop-blur-xs rounded-t-2xl;
+  }
+
+  .card-body {
+    @apply p-6;
+  }
+
+  .card-title {
+    font-family: 'Outfit', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    @apply text-base font-bold text-brand-slate tracking-tight;
+  }
+
+  /* ── Section divider ───────────────────────────────── */
+  .section-divider {
+    @apply border-t border-brand-border/80 my-6;
+  }
+
+  /* ── Status Pills (Jewel Tones with Micro-Borders) ── */
+  .status-new {
+    @apply bg-blue-50/90 text-blue-700 border border-blue-200/80 shadow-sm;
+  }
+
+  .status-active {
+    @apply bg-emerald-50/90 text-emerald-700 border border-emerald-200/80 shadow-sm;
+  }
+
+  .status-pending {
+    @apply bg-amber-50/90 text-amber-700 border border-amber-200/80 shadow-sm;
+  }
+
+  .status-warning {
+    @apply bg-amber-50/90 text-amber-700 border border-amber-200/80 shadow-sm;
+  }
+
+  .status-danger {
+    @apply bg-rose-50/90 text-rose-700 border border-rose-200/80 shadow-sm;
+  }
+
+  .status-muted {
+    @apply bg-slate-100 text-slate-600 border border-slate-200/70 shadow-sm;
+  }
+
+  .status-teal {
+    @apply bg-teal-50/90 text-teal-800 border border-teal-200/80 shadow-sm;
+  }
+
+  /* ── Luxury Table ─────────────────────────────────── */
+  .table-base {
+    @apply w-full text-sm text-brand-slate border-collapse;
+  }
+
+  .table-base thead tr {
+    @apply bg-slate-50/80 border-b border-brand-border;
+  }
+
+  .table-base th {
+    @apply px-3.5 py-3 text-left text-[11px] font-bold text-brand-muted uppercase tracking-wider whitespace-nowrap;
+  }
+
+  .table-base tbody tr {
+    @apply border-b border-brand-border/60 last:border-0 hover:bg-teal-50/20 transition-colors;
+  }
+
+  .table-base td {
+    @apply px-3.5 py-3 text-sm align-middle;
+  }
+
+  /* ── Sidebar Navigation ────────────────────────────── */
+  .nav-item {
+    @apply flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-brand-muted hover:bg-slate-100/80 hover:text-brand-slate transition-all duration-150 cursor-pointer select-none;
+  }
+
+  .nav-item-active {
+    @apply bg-gradient-to-r from-teal-50 to-emerald-50/60 text-brand-teal font-semibold shadow-sm border-l-3 border-brand-teal;
+  }
+
+  .nav-section-label {
+    @apply px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-widest text-brand-subtle mt-4 mb-1 select-none;
+  }
+
+  /* ── Luxury Form Elements ─────────────────────────── */
+  .input-base {
+    @apply w-full px-3.5 py-2.5 text-sm bg-white border border-zinc-200 rounded-xl placeholder-zinc-400 text-black shadow-2xs focus:outline-none focus:ring-2 focus:ring-black/10 focus:border-black transition-all duration-150;
+  }
+
+  .input-error {
+    @apply border-rose-500 focus:ring-rose-500/20 focus:border-rose-500;
+  }
+
+  .label-base {
+    @apply block text-xs font-bold text-zinc-800 mb-1.5 tracking-wide;
+  }
+
+  .error-text {
+    @apply text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1;
+  }
+
+  /* ── Luxury Buttons (Stark Pure Black & Pure White) ── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none;
+  }
+
+  .btn-primary {
+    @apply btn bg-black text-white border border-black shadow-xs hover:bg-zinc-800 hover:border-zinc-800 active:scale-[0.98] focus:ring-black;
+  }
+
+  .btn-secondary {
+    @apply btn bg-white text-black border border-zinc-200 shadow-2xs hover:bg-zinc-50 hover:border-black hover:text-black active:scale-[0.98] focus:ring-zinc-300;
+  }
+
+  .btn-danger {
+    @apply btn bg-rose-600 text-white border border-rose-600 shadow-xs hover:bg-rose-700 hover:border-rose-700 active:scale-[0.98] focus:ring-rose-500;
+  }
+
+  .btn-ghost {
+    @apply btn text-zinc-600 hover:bg-zinc-100 hover:text-black active:scale-[0.98] focus:ring-zinc-200;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs rounded-lg;
+  }
+
+  .btn-lg {
+    @apply px-6 py-3.5 text-base rounded-2xl;
+  }
+
+  /* ── Badges ────────────────────────────────────────── */
+  .badge {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide shadow-sm;
+  }
+
+  /* ── KPI Stat Card ─────────────────────────────────── */
+  .kpi-card {
+    @apply card p-6 cursor-pointer hover:shadow-card-hover hover:border-slate-300/80 transition-all duration-200;
+  }
+}
+
+@layer utilities {
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+
+  .perspective-1200 {
+    perspective: 1200px;
+  }
+
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+
+  .card-3d {
+    background: linear-gradient(145deg, #FFFFFF 0%, #F8FAFC 100%);
+    border: 1px solid rgba(226, 232, 240, 0.85);
+    box-shadow:
+      0 10px 30px -5px rgba(15, 23, 42, 0.05),
+      0 1px 3px 0 rgba(15, 23, 42, 0.03),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+      inset 0 -1px 0 0 rgba(15, 23, 42, 0.02);
+    border-radius: 1.25rem;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s;
+  }
+
+  .card-3d:hover {
+    transform: translateY(-4px) translateZ(8px);
+    box-shadow:
+      0 20px 40px -10px rgba(13, 148, 136, 0.12),
+      0 8px 16px -4px rgba(15, 23, 42, 0.04),
+      inset 0 1px 0 0 rgba(255, 255, 255, 1);
+    border-color: rgba(13, 148, 136, 0.3);
+  }
+
+  .bezel-ring {
+    box-shadow:
+      0 4px 10px rgba(0, 0, 0, 0.06),
+      inset 0 2px 4px rgba(255, 255, 255, 0.8),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.08);
+  }
+
+  .tactile-dial {
+    background: radial-gradient(circle at 35% 35%, #FFFFFF 0%, #F1F5F9 70%, #E2E8F0 100%);
+    box-shadow:
+      0 10px 25px -4px rgba(15, 23, 42, 0.08),
+      inset 0 2px 5px rgba(255, 255, 255, 0.9),
+      inset 0 -3px 6px rgba(15, 23, 42, 0.08);
+  }
+
+  .embossed-sheet {
+    box-shadow:
+      0 25px 50px -12px rgba(15, 23, 42, 0.12),
+      0 0 0 1px rgba(226, 232, 240, 0.8),
+      0 4px 6px -2px rgba(15, 23, 42, 0.03);
+  }
+
+  .shadow-2xs {
+    box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.03);
+  }
+
+  .shadow-xs {
+    box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  }
+
+  .font-display {
+    font-family: 'Outfit', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  @keyframes skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  .skeleton-shimmer {
+    background: linear-gradient(90deg, #F2F3F5 25%, #E8E9EC 50%, #F2F3F5 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s infinite linear;
+  }
+
+  @keyframes subtle-rumble {
+
+    0%,
+    100% {
+      transform: translateY(0px) rotate(0deg);
+    }
+
+    25% {
+      transform: translateY(-0.8px) rotate(0.05deg);
+    }
+
+    75% {
+      transform: translateY(0.8px) rotate(-0.05deg);
+    }
+  }
+
+  .animate-subtle-rumble {
+    animation: subtle-rumble 0.18s infinite ease-in-out;
+  }
+}

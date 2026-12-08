@@ -1,0 +1,129 @@
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const morgan = require('morgan');
+const path = require('path');
+const swaggerUi = require('swagger-ui-express');
+const swaggerJsdoc = require('swagger-jsdoc');
+
+const config = require('./config/env');
+const logger = require('./config/logger');
+const { globalLimiter } = require('./middlewares/rateLimiter');
+const { errorHandler, notFoundHandler } = require('./middlewares/errorHandler');
+
+const app = express();
+
+// ── Security headers ─────────────────────────────────────
+app.use(helmet());
+
+// ── CORS ─────────────────────────────────────────────────
+app.use(cors({
+  origin: config.cors.clientUrl,
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+
+// ── Rate limiting ─────────────────────────────────────────
+app.use(globalLimiter);
+
+// ── Body & Cookie parsers ─────────────────────────────────
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use((req, res, next) => {
+  req.cookies = {};
+  const header = req.headers.cookie;
+  if (header) {
+    header.split(';').forEach((cookie) => {
+      const parts = cookie.split('=');
+      req.cookies[parts[0].trim()] = (parts[1] || '').trim();
+    });
+  }
+  next();
+});
+
+// ── HTTP request logging ──────────────────────────────────
+if (!config.isProduction) {
+  app.use(morgan('dev'));
+} else {
+  app.use(morgan('combined', {
+    stream: { write: (msg) => logger.info(msg.trim()) },
+  }));
+}
+
+// ── Static file serving (local uploads) ──────────────────
+app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
+
+// ── Health check ─────────────────────────────────────────
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString(), env: config.env });
+});
+
+// ── API Routes ────────────────────────────────────────────
+// Routes are registered as each module is built in Phase 05+
+// Stubs are added here so the server starts cleanly
+const apiRouter = express.Router();
+
+// Auth (Phase 05)
+apiRouter.use('/auth', require('./modules/auth/auth.routes'));
+
+// CRM (Phase 06)
+apiRouter.use('/crm', require('./modules/crm/crm.routes'));
+
+// Quotations (Phase 06)
+apiRouter.use('/quotations', require('./modules/quotations/quotation.routes'));
+
+// Generator Sales (Phase 06)
+apiRouter.use('/sales-orders', require('./modules/generator-sales/generatorSales.routes'));
+
+// Inventory (Phase 06)
+apiRouter.use('/inventory', require('./modules/inventory/inventory.routes'));
+
+// Service (Phase 07)
+apiRouter.use('/services', require('./modules/service/service.routes'));
+
+// AMC & Warranty (Phase 07)
+apiRouter.use('/amc-warranty', require('./modules/amc-warranty/amcWarranty.routes'));
+
+// Component Lifecycle (Phase 07)
+apiRouter.use('/components', require('./modules/component-lifecycle/component.routes'));
+
+// Finance (Phase 08)
+apiRouter.use('/finance', require('./modules/finance/finance.routes'));
+
+// Reports (Phase 08)
+apiRouter.use('/reports', require('./modules/reports/reports.routes'));
+
+// Administration (Phase 10 / Auth)
+apiRouter.use('/admin', require('./modules/administration/admin.routes'));
+
+app.use('/api/v1', apiRouter);
+
+// ── Swagger API Docs ──────────────────────────────────────
+const swaggerOptions = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'KGMS Energy ERP API',
+      version: '1.0.0',
+      description: 'REST API documentation for KGMS Energy ERP Management System',
+    },
+    servers: [{ url: `/api/v1`, description: 'API v1' }],
+    components: {
+      securitySchemes: {
+        bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+      },
+    },
+    security: [{ bearerAuth: [] }],
+  },
+  apis: ['./src/modules/**/*.routes.js'],
+};
+
+const swaggerSpec = swaggerJsdoc(swaggerOptions);
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { explorer: true }));
+
+// ── 404 & Error handlers ──────────────────────────────────
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+module.exports = app;
