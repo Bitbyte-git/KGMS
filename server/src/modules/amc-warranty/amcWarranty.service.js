@@ -240,6 +240,22 @@ class AmcWarrantyService {
       .sort({ endDate: 1 })
       .lean();
   }
+
+  async getUpcomingWarrantyExpiries(editionFilter = {}) {
+    const WarrantyRecord = require('./warrantyRecord.model');
+    const now = new Date();
+    const future30Days = new Date(now.getTime() + 30 * 86400000);
+
+    return WarrantyRecord.find({
+      status: 'ACTIVE',
+      endDate: { $gte: now, $lte: future30Days },
+      ...editionFilter,
+    })
+      .populate('customer', 'customerId firstName lastName companyName mobile')
+      .populate('generator', 'equipmentId serialNumber model')
+      .sort({ endDate: 1 })
+      .lean();
+  }
 }
 
 module.exports = new AmcWarrantyService();

@@ -28,6 +28,7 @@ const purchaseRecordSchema = new mongoose.Schema(
     totalTax:        { type: Number, default: 0 },
     grandTotal:      { type: Number, default: 0 },
     paymentStatus:   { type: String, enum: ['UNPAID', 'PARTIAL', 'PAID'], default: 'UNPAID' },
+    status:          { type: String, enum: ['DRAFT', 'RECORDED'], default: 'RECORDED' },
     paidAmount:      { type: Number, default: 0 },
     notes:           { type: String },
     docKey:          { type: String },     // storage key for purchase invoice scan
@@ -38,7 +39,6 @@ const purchaseRecordSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-purchaseRecordSchema.index({ purchaseNumber: 1 }, { unique: true });
 purchaseRecordSchema.index({ supplier: 1 });
 purchaseRecordSchema.index({ businessEdition: 1 });
 purchaseRecordSchema.index({ purchaseDate: -1 });

@@ -112,6 +112,22 @@ class QuotationService {
     };
   }
 
+  shouldAutoApprove(grandTotal, threshold) {
+    const limit = Number(threshold);
+    return Number.isFinite(limit) && limit > 0 && Number(grandTotal) <= limit;
+  }
+
+  async resolveInitialStatus(grandTotal) {
+    try {
+      const SystemSetting = require('../users/systemSetting.model');
+      const setting = await SystemSetting.findOne({ key: 'QUOTATION_APPROVAL_THRESHOLD' }).lean();
+      if (this.shouldAutoApprove(grandTotal, setting?.value)) return 'APPROVED';
+    } catch (_) {
+      // Missing settings keep the normal approval path.
+    }
+    return 'SUBMITTED';
+  }
+
   async createQuotation(data, userId) {
     const { items, ...quotationData } = data;
     const { processedItems, subtotal, totalDiscount, totalTax, grandTotal } = this.calculateTotals(items);
@@ -122,6 +138,7 @@ class QuotationService {
       data.businessEdition,
       'quotationNumber'
     );
+    const status = await this.resolveInitialStatus(grandTotal);
 
     const quotation = new Quotation({
       ...quotationData,
@@ -131,7 +148,9 @@ class QuotationService {
       totalDiscount,
       totalTax,
       grandTotal,
-      status: 'SUBMITTED',
+      status,
+      approvedBy: status === 'APPROVED' ? userId : undefined,
+      approvedAt: status === 'APPROVED' ? new Date() : undefined,
       createdBy: userId,
       updatedBy: userId,
     });

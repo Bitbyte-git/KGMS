@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import reportsService from '../../services/reports.service';
@@ -19,40 +19,24 @@ import {
   Search,
   RefreshCw,
   Calendar,
-  SlidersHorizontal,
+  AlertTriangle,
 } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  PieChart,
-  Pie,
-  Cell,
-} from 'recharts';
 import { selectActiveEdition, setActiveEdition, clearActiveEdition } from '../../store/slices/editionSlice';
 import { selectUser } from '../../store/slices/authSlice';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { EDITION_LABELS } from '../../utils/constants';
 
-const REVENUE_TREND = [
-  { month: 'Jun', honda: 1850000, cummins: 3400000, solar: 950000, total: 6200000 },
-  { month: 'Jul', honda: 2100000, cummins: 4200000, solar: 1200000, total: 7500000 },
-  { month: 'Aug', honda: 1950000, cummins: 3800000, solar: 1100000, total: 6850000 },
-  { month: 'Sep', honda: 2600000, cummins: 5100000, solar: 1450000, total: 9150000 },
-  { month: 'Oct', honda: 2900000, cummins: 4900000, solar: 1800000, total: 9600000 },
-  { month: 'Nov', honda: 3200000, cummins: 5600000, solar: 2100000, total: 10900000 },
-];
+const RevenueTrajectoryChart = lazy(() =>
+  import('./components/DashboardCharts').then((m) => ({ default: m.RevenueTrajectoryChart }))
+);
+const DivisionDonutChart = lazy(() =>
+  import('./components/DashboardCharts').then((m) => ({ default: m.DivisionDonutChart }))
+);
 
-const EDITION_DISTRIBUTION = [
-  { key: 'CUMMINS', name: 'Cummins Generators', value: 27000000, color: '#2563EB', share: '53.8%', desc: 'Heavy Factory & Hospital DG' },
-  { key: 'HONDA', name: 'Honda Inverters', value: 14600000, color: '#F25C38', share: '29.1%', desc: 'Portable Silent Generators' },
-  { key: 'SOLAR', name: 'Solar Rooftop Plants', value: 8600000, color: '#10B981', share: '17.1%', desc: 'Solar Energy Systems' },
+const EDITION_META = [
+  { key: 'CUMMINS', name: 'Cummins Generators', color: '#2563EB', desc: 'Heavy Factory & Hospital DG' },
+  { key: 'HONDA', name: 'Honda Inverters', color: '#F25C38', desc: 'Portable Silent Generators' },
+  { key: 'SOLAR', name: 'Solar Rooftop Plants', color: '#10B981', desc: 'Solar Energy Systems' },
 ];
 
 const DIVISION_HARDWARE_CARDS = {
@@ -60,139 +44,37 @@ const DIVISION_HARDWARE_CARDS = {
     badge: 'FLAGSHIP FLEET',
     title: 'Cummins C250D5 · 250 kVA',
     subtitle: 'Active Telemetry & 3D Digital Twin',
-    serial: 'FLEET · 48 UNITS',
-    warranty: '98.2% SLA',
+    serial: 'LIVE FLEET VIEW',
+    warranty: 'OEM TRACKED',
   },
   CUMMINS: {
     badge: 'HEAVY INDUSTRIAL',
     title: 'Cummins C250D5 / C500D5',
     subtitle: 'Acoustic Enclosure & Prime Power DG',
-    serial: '32 ACTIVE UNITS',
+    serial: 'CUMMINS DG',
     warranty: '2-YR OEM',
   },
   HONDA: {
     badge: 'SILENT PORTABLE',
     title: 'Honda EU70is Inverter',
     subtitle: 'Eco-Throttle Fuel-Injected Silent Set',
-    serial: '16 ACTIVE UNITS',
+    serial: 'HONDA PORTABLE',
     warranty: '2-YR OEM',
   },
   SOLAR: {
     badge: 'HYBRID BESS',
     title: 'SolarGrid-Pro 50kW',
     subtitle: 'Rooftop PV Array & Smart String Inverter',
-    serial: '12 ACTIVE PLANTS',
+    serial: 'SOLAR PLANTS',
     warranty: '5-YR PERF',
   },
 };
 
-const EDITION_METRICS = {
-  ALL: {
-    revenue: '₹5,02,00,000',
-    revenueShort: '₹5.02 Cr',
-    revenueDelta: '+14.8% YoY',
-    revenueTarget: 'Target: ₹6.00 Cr',
-    revenueAchieved: '83.7% Achieved',
-    unitsValue: '48 Units',
-    unitsDelta: '+22% this year',
-    serviceOpen: '14 Open',
-    serviceVisits: '4 Visits Today',
-    amcClients: '86 Clients',
-    amcExpiring: '7 Expiring Soon',
-    leadsCount: '64 Leads',
-    winRate: '42.5% Deals Won',
-    stockValue: '₹1,84,00,000',
-  },
-  CUMMINS: {
-    revenue: '₹2,70,00,000',
-    revenueShort: '₹2.70 Cr',
-    revenueDelta: '+16.2% YoY',
-    revenueTarget: 'Target: ₹3.20 Cr',
-    revenueAchieved: '84.4% Achieved',
-    unitsValue: '32 Units',
-    unitsDelta: '+24% this year',
-    serviceOpen: '8 Open',
-    serviceVisits: '3 Visits Today',
-    amcClients: '54 Clients',
-    amcExpiring: '4 Expiring Soon',
-    leadsCount: '34 Leads',
-    winRate: '45.2% Deals Won',
-    stockValue: '₹1,24,00,000',
-  },
-  HONDA: {
-    revenue: '₹1,46,00,000',
-    revenueShort: '₹1.46 Cr',
-    revenueDelta: '+12.5% YoY',
-    revenueTarget: 'Target: ₹1.75 Cr',
-    revenueAchieved: '83.4% Achieved',
-    unitsValue: '16 Units',
-    unitsDelta: '+18% this year',
-    serviceOpen: '4 Open',
-    serviceVisits: '1 Visit Today',
-    amcClients: '24 Clients',
-    amcExpiring: '2 Expiring Soon',
-    leadsCount: '21 Leads',
-    winRate: '39.4% Deals Won',
-    stockValue: '₹32,00,000',
-  },
-  SOLAR: {
-    revenue: '₹86,00,000',
-    revenueShort: '₹86.0 L',
-    revenueDelta: '+19.4% YoY',
-    revenueTarget: 'Target: ₹1.05 Cr',
-    revenueAchieved: '81.9% Achieved',
-    unitsValue: '12 Plants',
-    unitsDelta: '+28% this year',
-    serviceOpen: '2 Open',
-    serviceVisits: '0 Visits Today',
-    amcClients: '8 Clients',
-    amcExpiring: '1 Expiring Soon',
-    leadsCount: '9 Leads',
-    winRate: '40.0% Deals Won',
-    stockValue: '₹28,00,000',
-  },
-};
-
-const AMC_RENEWAL_ITEMS = [
-  { edition: 'CUMMINS', customer: 'Apollo Specialty Hospitals', phone: '+91 98401 82736', model: '2x Cummins C250D5 DG', expiry: 'Due in 5 days', amount: 85000 },
-  { edition: 'CUMMINS', customer: 'ITC Grand Chola Luxury Hotel', phone: '+91 98410 29384', model: 'Cummins C500D5 Heavy DG', expiry: 'Due in 12 days', amount: 120000 },
-  { edition: 'HONDA', customer: 'PSG & Sons Charities', phone: '+91 98422 19283', model: 'Honda EU70is Generator Fleet', expiry: 'Due in 18 days', amount: 48000 },
-  { edition: 'SOLAR', customer: 'GreenField Agri Cold Storage', phone: '+91 98428 19283', model: 'SolarGrid-Pro 50kW Hybrid Array', expiry: 'Due in 21 days', amount: 65000 },
-];
-
-const COMPONENT_DUE_ITEMS = [
-  { edition: 'CUMMINS', component: 'Engine Oil Change (Valvoline 15W40)', unit: 'Cummins C500D5 at Matrix Logistics', status: 'Immediate' },
-  { edition: 'CUMMINS', component: 'Lube Oil Filter Replacement (LF9009)', unit: 'Cummins C250D5 at Apollo Hospital', status: 'Due Soon' },
-  { edition: 'HONDA', component: 'Spark Plug & Air Filter Kit', unit: 'Honda EU70is at Grand Palace Hotel', status: 'Inspect' },
-  { edition: 'SOLAR', component: 'String Inverter DC Surge Arrestor Check', unit: 'SolarGrid-Pro 50kW at GreenField Farms', status: 'Due Soon' },
-];
-
-const SimpleChartTooltip = ({ active, payload, label }) => {
-  if (active && payload && payload.length) {
-    const total = payload.reduce((sum, p) => sum + (p.value || 0), 0);
-    return (
-      <div className="bg-[#1E1E1E] text-white p-3.5 rounded-2xl shadow-2xl border border-zinc-800 text-xs min-w-[210px]">
-        <div className="flex items-center justify-between border-b border-zinc-800 pb-2 mb-2">
-          <span className="font-bold text-zinc-300">{label} Revenue</span>
-          <span className="font-mono text-[11px] text-[#22C55E] font-bold">{formatCurrency(total)}</span>
-        </div>
-        <div className="space-y-1.5 font-sans">
-          {payload.map((entry, index) => (
-            <div key={`item-${index}`} className="flex items-center justify-between gap-4 text-xs">
-              <span className="flex items-center gap-2 text-zinc-300">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
-                <span>{entry.name}</span>
-              </span>
-              <span className="font-mono font-bold text-white tabular-nums">
-                {formatCurrency(entry.value)}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-  return null;
+const ANNUAL_TARGET_INR = {
+  ALL: 60000000,
+  CUMMINS: 32000000,
+  HONDA: 17500000,
+  SOLAR: 10500000,
 };
 
 export const Dashboard = () => {
@@ -206,31 +88,35 @@ export const Dashboard = () => {
   const [liveRenewals, setLiveRenewals] = useState([]);
   const [liveDueAlerts, setLiveDueAlerts] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   // Interactive UI controls
-  const [chartType, setChartType] = useState('area'); // 'area' | 'line'
-  const [chartRange, setChartRange] = useState('6M'); // '3M' | '6M'
+  const [chartType, setChartType] = useState('area');
+  const [chartRange, setChartRange] = useState('6M');
   const [visibleSeries, setVisibleSeries] = useState({
     cummins: true,
     honda: true,
     solar: true,
   });
-  const [goalMode, setGoalMode] = useState('ANNUAL'); // 'ANNUAL' | 'QUARTERLY'
+  const [goalMode, setGoalMode] = useState('ANNUAL');
   const [hoveredSlice, setHoveredSlice] = useState(null);
   const [attentionTab, setAttentionTab] = useState('renewals');
   const [queueSearch, setQueueSearch] = useState('');
 
   const loadDashboard = async () => {
     setRefreshing(true);
+    setLoadError('');
     const params = activeEdition ? { division: activeEdition, edition: activeEdition } : {};
     try {
       const [dashRes, amcRes, dueRes] = await Promise.all([
-        reportsService.getDashboard(params).catch(() => null),
+        reportsService.getDashboard(params),
         amcWarrantyService.getUpcomingRenewals({ ...params, limit: 6 }).catch(() => null),
         componentService.getDueAlerts({ ...params, limit: 6 }).catch(() => null),
       ]);
-      if (dashRes?.data) setLiveStats(dashRes.data);
-      if (Array.isArray(amcRes?.data) && amcRes.data.length > 0) {
+
+      setLiveStats(dashRes?.data || null);
+
+      if (Array.isArray(amcRes?.data)) {
         setLiveRenewals(
           amcRes.data.map((c) => ({
             edition: c.businessEdition || 'CUMMINS',
@@ -244,7 +130,8 @@ export const Dashboard = () => {
       } else {
         setLiveRenewals([]);
       }
-      if (Array.isArray(dueRes?.data) && dueRes.data.length > 0) {
+
+      if (Array.isArray(dueRes?.data)) {
         setLiveDueAlerts(
           dueRes.data.map((d) => ({
             edition: d.businessEdition || 'CUMMINS',
@@ -256,6 +143,13 @@ export const Dashboard = () => {
       } else {
         setLiveDueAlerts([]);
       }
+    } catch (err) {
+      setLiveStats(null);
+      setLiveRenewals([]);
+      setLiveDueAlerts([]);
+      setLoadError(
+        err?.response?.data?.message || 'Could not load live dashboard metrics. No sample data is shown.'
+      );
     } finally {
       setRefreshing(false);
     }
@@ -265,75 +159,61 @@ export const Dashboard = () => {
     loadDashboard();
   }, [activeEdition]);
 
-  const baseMetrics = EDITION_METRICS[editionKey] || EDITION_METRICS.ALL;
-  const kpis = liveStats?.kpis;
-  const m = kpis
-    ? {
-        ...baseMetrics,
-        revenue:
-          typeof kpis.totalRevenue === 'number' && kpis.totalRevenue > 0
-            ? `₹${kpis.totalRevenue.toLocaleString('en-IN')}`
-            : baseMetrics.revenue,
-        unitsValue:
-          typeof kpis.generatorsSold === 'number' && kpis.generatorsSold > 0
-            ? `${kpis.generatorsSold} Units`
-            : baseMetrics.unitsValue,
-        serviceOpen:
-          typeof kpis.activeServiceTickets === 'number'
-            ? `${kpis.activeServiceTickets} Open`
-            : baseMetrics.serviceOpen,
-        amcClients:
-          typeof kpis.activeAmcContracts === 'number' && kpis.activeAmcContracts > 0
-            ? `${kpis.activeAmcContracts} Clients`
-            : baseMetrics.amcClients,
-      }
-    : baseMetrics;
+  const kpis = liveStats?.kpis || {};
+  const totalRevenueNum = Number(kpis.totalRevenue || 0);
+  const targetAmount = ANNUAL_TARGET_INR[editionKey] || ANNUAL_TARGET_INR.ALL;
+  const rawPct = targetAmount > 0 ? Math.round((totalRevenueNum / targetAmount) * 1000) / 10 : 0;
 
-  const baseRenewals =
-    liveRenewals.length > 0
-      ? liveRenewals
-      : activeEdition
-        ? AMC_RENEWAL_ITEMS.filter((item) => item.edition === activeEdition)
-        : AMC_RENEWAL_ITEMS;
+  const formatShortInr = (val) => {
+    if (!val || val <= 0) return '₹0';
+    if (val >= 10000000) return `₹${(val / 10000000).toFixed(2)} Cr`;
+    if (val >= 100000) return `₹${(val / 100000).toFixed(1)} L`;
+    return formatCurrency(val);
+  };
 
-  const baseDueItems =
-    liveDueAlerts.length > 0
-      ? liveDueAlerts
-      : activeEdition
-        ? COMPONENT_DUE_ITEMS.filter((item) => item.edition === activeEdition)
-        : COMPONENT_DUE_ITEMS;
+  const m = {
+    revenue: formatCurrency(totalRevenueNum),
+    revenueShort: formatShortInr(totalRevenueNum),
+    revenueTarget: `Target: ${formatShortInr(targetAmount)}`,
+    unitsValue: `${Number(kpis.generatorsSold || 0)} Units`,
+    serviceOpen: `${Number(kpis.activeServiceTickets || 0)} Open`,
+    amcClients: `${Number(kpis.activeAmcContracts || 0)} Clients`,
+    leadsCount: `${Number(kpis.totalEnquiries || 0)} Leads`,
+    winRate: `${Number(kpis.quotationConversionRate || 0)}% Deals Won`,
+    dueCount: `${Number(kpis.dueComponentsCount || 0)} Due`,
+  };
 
   const visibleRenewals = useMemo(() => {
-    if (!queueSearch.trim()) return baseRenewals;
+    if (!queueSearch.trim()) return liveRenewals;
     const q = queueSearch.trim().toLowerCase();
-    return baseRenewals.filter(
+    return liveRenewals.filter(
       (r) =>
         String(r.customer || '').toLowerCase().includes(q) ||
         String(r.model || '').toLowerCase().includes(q) ||
         String(r.edition || '').toLowerCase().includes(q)
     );
-  }, [baseRenewals, queueSearch]);
+  }, [liveRenewals, queueSearch]);
 
   const visibleDueItems = useMemo(() => {
-    if (!queueSearch.trim()) return baseDueItems;
+    if (!queueSearch.trim()) return liveDueAlerts;
     const q = queueSearch.trim().toLowerCase();
-    return baseDueItems.filter(
+    return liveDueAlerts.filter(
       (c) =>
         String(c.component || '').toLowerCase().includes(q) ||
         String(c.unit || '').toLowerCase().includes(q) ||
         String(c.status || '').toLowerCase().includes(q)
     );
-  }, [baseDueItems, queueSearch]);
+  }, [liveDueAlerts, queueSearch]);
 
-  const fullTrendData =
-    Array.isArray(liveStats?.monthlyRevenueTrend) && liveStats.monthlyRevenueTrend.length > 0
-      ? liveStats.monthlyRevenueTrend.map((row) => {
-          const cummins = row.cummins ?? row.CUMMINS ?? 0;
-          const honda = row.honda ?? row.HONDA ?? 0;
-          const solar = row.solar ?? row.SOLAR ?? 0;
-          return { month: row.month, cummins, honda, solar, total: cummins + honda + solar };
-        })
-      : REVENUE_TREND;
+  const fullTrendData = useMemo(() => {
+    const rows = Array.isArray(liveStats?.monthlyRevenueTrend) ? liveStats.monthlyRevenueTrend : [];
+    return rows.map((row) => {
+      const cummins = row.cummins ?? row.CUMMINS ?? 0;
+      const honda = row.honda ?? row.HONDA ?? 0;
+      const solar = row.solar ?? row.SOLAR ?? 0;
+      return { month: row.month, cummins, honda, solar, total: cummins + honda + solar };
+    });
+  }, [liveStats]);
 
   const liveTrendData = chartRange === '3M' ? fullTrendData.slice(-3) : fullTrendData;
 
@@ -347,30 +227,22 @@ export const Dashboard = () => {
   );
   const yAxisCeiling = Math.ceil(yAxisMax / 1000000) * 1000000;
 
-  const liveDistributionBase = (() => {
-    const revByEd = liveStats?.revenueByEdition;
-    if (!Array.isArray(revByEd) || revByEd.length === 0) return EDITION_DISTRIBUTION;
+  const liveDistributionBase = useMemo(() => {
+    const revByEd = Array.isArray(liveStats?.revenueByEdition) ? liveStats.revenueByEdition : [];
     const total = revByEd.reduce((s, r) => s + (r.value || 0), 0);
-    if (total <= 0) return EDITION_DISTRIBUTION;
-    return EDITION_DISTRIBUTION.map((ed) => {
+    return EDITION_META.map((ed) => {
       const match = revByEd.find((r) => r.name === ed.key);
-      const val = match ? match.value : 0;
-      const pct = ((val / total) * 100).toFixed(1);
+      const val = match ? Number(match.value || 0) : 0;
+      const pct = total > 0 ? ((val / total) * 100).toFixed(1) : '0.0';
       return { ...ed, value: val, share: `${pct}%` };
     });
-  })();
+  }, [liveStats]);
 
   const visibleDistribution = activeEdition
     ? liveDistributionBase.filter((item) => item.key === activeEdition)
     : liveDistributionBase;
 
   const visibleRevenueTotal = visibleDistribution.reduce((s, d) => s + (d.value || 0), 0);
-  const formatShortInr = (val) => {
-    if (!val || val <= 0) return '₹0';
-    if (val >= 10000000) return `₹${(val / 10000000).toFixed(2)} Cr`;
-    if (val >= 100000) return `₹${(val / 100000).toFixed(1)} L`;
-    return formatCurrency(val);
-  };
   const displayRevenueShort =
     visibleRevenueTotal > 0 ? formatShortInr(visibleRevenueTotal) : m.revenueShort;
 
@@ -397,11 +269,10 @@ export const Dashboard = () => {
     year: 'numeric',
   });
 
-  const achievedPct = (() => {
-    const match = String(m.revenueAchieved || '').match(/([\d.]+)%/);
-    const base = match ? Math.min(100, Math.max(8, Number(match[1]))) : 82;
-    return goalMode === 'QUARTERLY' ? Math.min(100, Math.round(base * 1.08)) : base;
-  })();
+  const achievedPct = Math.min(
+    100,
+    Math.max(0, goalMode === 'QUARTERLY' ? Math.round(rawPct * 1.08) : Math.round(rawPct))
+  );
 
   const hardwareCard = DIVISION_HARDWARE_CARDS[editionKey] || DIVISION_HARDWARE_CARDS.ALL;
 
@@ -415,9 +286,13 @@ export const Dashboard = () => {
               <Calendar size={11} className="text-[#F25C38]" />
               {todayLabel}
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#22C55E]/10 text-[#15803D] text-[11px] font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
-              Live ERP Sync
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                loadError ? 'bg-rose-50 text-rose-700' : 'bg-[#22C55E]/10 text-[#15803D]'
+              }`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${loadError ? 'bg-rose-500' : 'bg-[#22C55E]'}`} />
+              {loadError ? 'API Offline' : 'Live ERP Sync'}
             </span>
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B] tracking-tight">
@@ -471,7 +346,23 @@ export const Dashboard = () => {
         </div>
       </div>
 
-      {/* 2. TOP 3-COLUMN EXECUTIVE BENTO ROW (4 + 4 + 4) */}
+      {loadError && (
+        <div className="bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-800">
+          <span className="inline-flex items-center gap-2 font-semibold">
+            <AlertTriangle size={15} className="text-rose-600 shrink-0" />
+            {loadError}
+          </span>
+          <button
+            type="button"
+            onClick={loadDashboard}
+            className="px-3 py-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* 2. TOP 3-COLUMN EXECUTIVE BENTO ROW */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Card 1 (5 cols): Total Revenue Balance & Division Sub-Cards */}
         <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-[#E8E9EC] hover:border-[#1E1E1E] transition-colors shadow-xs flex flex-col justify-between gap-5">
@@ -480,7 +371,7 @@ export const Dashboard = () => {
               <span className="text-xs font-semibold text-[#71717A]">Total Sales Revenue</span>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#22C55E]/10 text-[11px] font-mono font-bold text-[#15803D]">
                 <ArrowUpRight size={11} />
-                {m.revenueDelta}
+                {m.winRate}
               </span>
             </div>
 
@@ -536,7 +427,7 @@ export const Dashboard = () => {
                       {divItem.share}
                     </span>
                     <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#22C55E] mt-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" /> Active
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" /> Live
                     </span>
                   </button>
                 );
@@ -563,7 +454,7 @@ export const Dashboard = () => {
                 {displayRevenueShort}
               </span>
               <span className="text-[11px] font-medium text-white/90 mt-1 block truncate">
-                {m.revenueDelta}
+                {m.leadsCount}
               </span>
             </div>
           </button>
@@ -584,7 +475,7 @@ export const Dashboard = () => {
                 {m.unitsValue}
               </span>
               <span className="text-[11px] font-semibold text-[#22C55E] mt-1 block truncate">
-                {m.unitsDelta}
+                Allocated & Delivered
               </span>
             </div>
           </button>
@@ -605,7 +496,7 @@ export const Dashboard = () => {
                 {m.serviceOpen}
               </span>
               <span className="text-[11px] font-semibold text-[#F59E0B] mt-1 block truncate">
-                {m.serviceVisits}
+                {m.dueCount} parts
               </span>
             </div>
           </button>
@@ -625,8 +516,8 @@ export const Dashboard = () => {
               <span className="font-display text-2xl font-extrabold text-[#18181B] tracking-tight tabular-nums block">
                 {m.amcClients}
               </span>
-              <span className="text-[11px] font-semibold text-[#EF4444] mt-1 block truncate">
-                {m.amcExpiring}
+              <span className="text-[11px] font-semibold text-[#71717A] mt-1 block truncate">
+                {liveRenewals.length} renewals upcoming
               </span>
             </div>
           </button>
@@ -707,7 +598,6 @@ export const Dashboard = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Clickable Series Toggles */}
             {(!activeEdition || activeEdition === 'CUMMINS') && (
               <button
                 type="button"
@@ -748,7 +638,6 @@ export const Dashboard = () => {
               </button>
             )}
 
-            {/* Range + Chart Type Switchers */}
             <div className="inline-flex items-center p-1 rounded-full bg-[#F2F3F5] border border-[#E8E9EC] text-[11px] font-bold">
               {['3M', '6M'].map((rng) => (
                 <button
@@ -785,120 +674,21 @@ export const Dashboard = () => {
         </div>
 
         <div className="h-72 w-full min-w-0">
-          <ResponsiveContainer width="100%" height="100%">
-            {chartType === 'area' ? (
-              <AreaChart data={liveTrendData} margin={{ top: 14, right: 16, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="gradCummins" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563EB" stopOpacity={0.22} />
-                    <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="gradHonda" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#F25C38" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#F25C38" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="gradSolar" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10B981" stopOpacity={0.22} />
-                    <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E8E9EC" vertical={false} />
-                <XAxis dataKey="month" stroke="#71717A" fontSize={12} tickLine={false} axisLine={{ stroke: '#E8E9EC' }} />
-                <YAxis
-                  stroke="#71717A"
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={{ stroke: '#E8E9EC' }}
-                  domain={[0, yAxisCeiling]}
-                  tickFormatter={(v) => `₹${Math.round(v / 100000)}L`}
-                />
-                <Tooltip content={<SimpleChartTooltip />} />
-                {(!activeEdition || activeEdition === 'CUMMINS') && visibleSeries.cummins && (
-                  <Area
-                    type="monotone"
-                    dataKey="cummins"
-                    name="Cummins DG"
-                    stroke="#2563EB"
-                    strokeWidth={2.5}
-                    fill="url(#gradCummins)"
-                    dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#2563EB', strokeWidth: 2 }}
-                    activeDot={{ r: 6, fill: '#2563EB', stroke: '#FFFFFF', strokeWidth: 2 }}
-                  />
-                )}
-                {(!activeEdition || activeEdition === 'HONDA') && visibleSeries.honda && (
-                  <Area
-                    type="monotone"
-                    dataKey="honda"
-                    name="Honda Portable"
-                    stroke="#F25C38"
-                    strokeWidth={2.5}
-                    fill="url(#gradHonda)"
-                    dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#F25C38', strokeWidth: 2 }}
-                    activeDot={{ r: 6, fill: '#F25C38', stroke: '#FFFFFF', strokeWidth: 2 }}
-                  />
-                )}
-                {(!activeEdition || activeEdition === 'SOLAR') && visibleSeries.solar && (
-                  <Area
-                    type="monotone"
-                    dataKey="solar"
-                    name="Solar Plants"
-                    stroke="#10B981"
-                    strokeWidth={2.5}
-                    fill="url(#gradSolar)"
-                    dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#10B981', strokeWidth: 2 }}
-                    activeDot={{ r: 6, fill: '#10B981', stroke: '#FFFFFF', strokeWidth: 2 }}
-                  />
-                )}
-              </AreaChart>
-            ) : (
-              <LineChart data={liveTrendData} margin={{ top: 14, right: 16, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E8E9EC" vertical={false} />
-                <XAxis dataKey="month" stroke="#71717A" fontSize={12} tickLine={false} axisLine={{ stroke: '#E8E9EC' }} />
-                <YAxis
-                  stroke="#71717A"
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={{ stroke: '#E8E9EC' }}
-                  domain={[0, yAxisCeiling]}
-                  tickFormatter={(v) => `₹${Math.round(v / 100000)}L`}
-                />
-                <Tooltip content={<SimpleChartTooltip />} />
-                {(!activeEdition || activeEdition === 'CUMMINS') && visibleSeries.cummins && (
-                  <Line
-                    type="monotone"
-                    dataKey="cummins"
-                    name="Cummins DG"
-                    stroke="#2563EB"
-                    strokeWidth={2.5}
-                    dot={{ r: 4, fill: '#FFFFFF', stroke: '#2563EB', strokeWidth: 2 }}
-                    activeDot={{ r: 6, fill: '#2563EB', stroke: '#FFFFFF', strokeWidth: 2 }}
-                  />
-                )}
-                {(!activeEdition || activeEdition === 'HONDA') && visibleSeries.honda && (
-                  <Line
-                    type="monotone"
-                    dataKey="honda"
-                    name="Honda Portable"
-                    stroke="#F25C38"
-                    strokeWidth={2.5}
-                    dot={{ r: 4, fill: '#FFFFFF', stroke: '#F25C38', strokeWidth: 2 }}
-                    activeDot={{ r: 6, fill: '#F25C38', stroke: '#FFFFFF', strokeWidth: 2 }}
-                  />
-                )}
-                {(!activeEdition || activeEdition === 'SOLAR') && visibleSeries.solar && (
-                  <Line
-                    type="monotone"
-                    dataKey="solar"
-                    name="Solar Plants"
-                    stroke="#10B981"
-                    strokeWidth={2.5}
-                    dot={{ r: 4, fill: '#FFFFFF', stroke: '#10B981', strokeWidth: 2 }}
-                    activeDot={{ r: 6, fill: '#10B981', stroke: '#FFFFFF', strokeWidth: 2 }}
-                  />
-                )}
-              </LineChart>
-            )}
-          </ResponsiveContainer>
+          {liveTrendData.length === 0 ? (
+            <div className="h-full flex items-center justify-center text-xs text-[#71717A] bg-[#F7F7F7] rounded-2xl border border-[#E8E9EC]">
+              {refreshing ? 'Loading live revenue trajectory...' : 'No monthly sales or payment records found yet.'}
+            </div>
+          ) : (
+            <Suspense fallback={<div className="h-full rounded-2xl bg-[#F2F3F5] animate-pulse" />}>
+              <RevenueTrajectoryChart
+                chartType={chartType}
+                liveTrendData={liveTrendData}
+                yAxisCeiling={yAxisCeiling}
+                activeEdition={activeEdition}
+                visibleSeries={visibleSeries}
+              />
+            </Suspense>
+          )}
         </div>
       </div>
 
@@ -919,40 +709,19 @@ export const Dashboard = () => {
           </div>
 
           <div className="h-44 w-full min-w-0 relative my-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={visibleDistribution}
-                  innerRadius={50}
-                  outerRadius={70}
-                  paddingAngle={visibleDistribution.length > 1 ? 4 : 0}
-                  dataKey="value"
-                  onMouseEnter={(_, idx) => setHoveredSlice(visibleDistribution[idx])}
-                  onMouseLeave={() => setHoveredSlice(null)}
-                  onClick={(entry) =>
-                    handleEditionChange(activeEdition === entry.key ? 'ALL' : entry.key)
-                  }
-                  className="cursor-pointer outline-none"
-                >
-                  {visibleDistribution.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} stroke="none" />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(val, name) => [formatCurrency(val), name]}
-                  contentStyle={{
-                    backgroundColor: '#1E1E1E',
-                    color: '#FFFFFF',
-                    borderRadius: '10px',
-                    border: '1px solid #3F3F46',
-                    fontSize: '12px',
-                    padding: '8px 12px',
-                  }}
-                  itemStyle={{ color: '#FFFFFF', fontWeight: 700 }}
-                  labelStyle={{ color: '#FA8566', fontWeight: 700 }}
+            {visibleRevenueTotal <= 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-[#71717A]">
+                No billed orders yet
+              </div>
+            ) : (
+              <Suspense fallback={<div className="h-full rounded-2xl bg-[#F2F3F5]" />}>
+                <DivisionDonutChart
+                  visibleDistribution={visibleDistribution}
+                  onHoverSlice={setHoveredSlice}
+                  onSelectDivision={(key) => handleEditionChange(activeEdition === key ? 'ALL' : key)}
                 />
-              </PieChart>
-            </ResponsiveContainer>
+              </Suspense>
+            )}
 
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <span className="text-[10px] uppercase font-bold text-[#71717A]">
@@ -1039,42 +808,52 @@ export const Dashboard = () => {
 
             <div className="overflow-x-auto">
               {attentionTab === 'renewals' ? (
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-[#F2F3F5] text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">
-                      <th className="py-2.5 px-4 rounded-l-xl">Customer</th>
-                      <th className="py-2.5 px-4">Equipment / Contract</th>
-                      <th className="py-2.5 px-4 text-right">Value</th>
-                      <th className="py-2.5 px-4">Status</th>
-                      <th className="py-2.5 px-4 rounded-r-xl text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E8E9EC] text-xs">
-                    {visibleRenewals.slice(0, 4).map((r, i) => (
-                      <tr key={i} className="hover:bg-[#F7F7F7] transition-colors">
-                        <td className="py-3.5 px-4 font-bold text-[#18181B]">{r.customer}</td>
-                        <td className="py-3.5 px-4 text-[#71717A]">{r.model}</td>
-                        <td className="py-3.5 px-4 font-mono font-bold text-[#18181B] text-right tabular-nums">
-                          {formatCurrency(r.amount)}
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#EF4444]">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
-                            {r.expiry}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <a
-                            href={`tel:${r.phone}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#22C55E]/10 text-[#15803D] font-semibold hover:bg-[#22C55E] hover:text-white transition-colors"
-                          >
-                            <Phone size={11} /> Call
-                          </a>
-                        </td>
+                visibleRenewals.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-[#71717A]">
+                    No upcoming AMC renewals match the current filter.
+                  </div>
+                ) : (
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#F2F3F5] text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">
+                        <th className="py-2.5 px-4 rounded-l-xl">Customer</th>
+                        <th className="py-2.5 px-4">Equipment / Contract</th>
+                        <th className="py-2.5 px-4 text-right">Value</th>
+                        <th className="py-2.5 px-4">Status</th>
+                        <th className="py-2.5 px-4 rounded-r-xl text-right">Action</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#E8E9EC] text-xs">
+                      {visibleRenewals.slice(0, 4).map((r, i) => (
+                        <tr key={i} className="hover:bg-[#F7F7F7] transition-colors">
+                          <td className="py-3.5 px-4 font-bold text-[#18181B]">{r.customer}</td>
+                          <td className="py-3.5 px-4 text-[#71717A]">{r.model}</td>
+                          <td className="py-3.5 px-4 font-mono font-bold text-[#18181B] text-right tabular-nums">
+                            {formatCurrency(r.amount)}
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-[#EF4444]">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
+                              {r.expiry}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                            <a
+                              href={`tel:${r.phone}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#22C55E]/10 text-[#15803D] font-semibold hover:bg-[#22C55E] hover:text-white transition-colors"
+                            >
+                              <Phone size={11} /> Call
+                            </a>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )
+              ) : visibleDueItems.length === 0 ? (
+                <div className="py-10 text-center text-xs text-[#71717A]">
+                  No components or parts due for servicing right now.
+                </div>
               ) : (
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -1114,8 +893,8 @@ export const Dashboard = () => {
           <div className="mt-4 pt-3.5 border-t border-[#E8E9EC] flex flex-wrap items-center justify-between gap-2 text-xs text-[#71717A]">
             <span>
               Inquiries: <strong className="text-[#18181B]">{m.leadsCount}</strong> · Win Rate:{' '}
-              <strong className="text-[#18181B]">{m.winRate}</strong> · Stock Value:{' '}
-              <strong className="text-[#18181B] font-mono">{m.stockValue}</strong>
+              <strong className="text-[#18181B]">{m.winRate}</strong> · Parts Due:{' '}
+              <strong className="text-[#18181B]">{m.dueCount}</strong>
             </span>
             <button
               onClick={() => navigate('/reports')}

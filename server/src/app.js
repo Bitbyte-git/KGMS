@@ -6,8 +6,10 @@ const path = require('path');
 const swaggerUi = require('swagger-ui-express');
 const swaggerJsdoc = require('swagger-jsdoc');
 
+const jwt = require('jsonwebtoken');
 const config = require('./config/env');
 const logger = require('./config/logger');
+const { attachCookies } = require('./utils/cookie');
 const { globalLimiter } = require('./middlewares/rateLimiter');
 const { errorHandler, notFoundHandler } = require('./middlewares/errorHandler');
 
@@ -56,17 +58,7 @@ app.use(globalLimiter);
 // ── Body & Cookie parsers ─────────────────────────────────
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use((req, res, next) => {
-  req.cookies = {};
-  const header = req.headers.cookie;
-  if (header) {
-    header.split(';').forEach((cookie) => {
-      const parts = cookie.split('=');
-      req.cookies[parts[0].trim()] = (parts[1] || '').trim();
-    });
-  }
-  next();
-});
+app.use(attachCookies);
 
 // ── HTTP request logging ──────────────────────────────────
 if (!config.isProduction) {
@@ -78,11 +70,25 @@ if (!config.isProduction) {
 }
 
 // ── Static file serving (local uploads) ──────────────────
-app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
+app.use('/uploads', (req, res, next) => {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : req.query.token;
+  if (!token) {
+    return res.status(401).json({ success: false, message: 'Authentication required', code: 'AUTH_MISSING_TOKEN' });
+  }
+  try {
+    jwt.verify(token, config.jwt.accessSecret);
+    return next();
+  } catch {
+    return res.status(401).json({ success: false, message: 'Invalid access token', code: 'AUTH_TOKEN_INVALID' });
+  }
+}, express.static(path.resolve(process.cwd(), 'uploads')));
 
 // ── Health check ─────────────────────────────────────────
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString(), env: config.env });
+  const body = { status: 'ok', timestamp: new Date().toISOString() };
+  if (!config.isProduction) body.env = config.env;
+  res.json(body);
 });
 
 // ── API Routes ────────────────────────────────────────────

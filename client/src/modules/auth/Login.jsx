@@ -28,6 +28,10 @@ export const Login = () => {
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSubmitting, setForgotSubmitting] = useState(false);
+  const [forcePassword, setForcePassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordSubmitting, setPasswordSubmitting] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,24 +39,28 @@ export const Login = () => {
   const isLoading = useSelector(selectAuthLoading);
   const error = useSelector(selectAuthError);
 
+  const finishLogin = (result) => {
+    if (!loginUser.fulfilled.match(result)) return;
+    if (result.payload?.user?.mustChangePassword) {
+      setCurrentPassword('');
+      setNewPassword('');
+      setForcePassword(true);
+      return;
+    }
+    const destination = location.state?.from?.pathname || '/dashboard';
+    navigate(destination, { replace: true });
+  };
+
   const handleSubmit = async (e) => {
     e?.preventDefault?.();
     const result = await dispatch(loginUser({ email, password }));
-    if (loginUser.fulfilled.match(result)) {
-      const destination = location.state?.from?.pathname || '/dashboard';
-      navigate(destination, { replace: true });
-    }
+    finishLogin(result);
   };
 
   const handleQuickLogin = (demoEmail, demoPassword) => {
     setEmail(demoEmail);
     setPassword(demoPassword);
-    dispatch(loginUser({ email: demoEmail, password: demoPassword })).then((result) => {
-      if (loginUser.fulfilled.match(result)) {
-        const destination = location.state?.from?.pathname || '/dashboard';
-        navigate(destination, { replace: true });
-      }
-    });
+    dispatch(loginUser({ email: demoEmail, password: demoPassword })).then(finishLogin);
   };
 
   return (
@@ -276,6 +284,72 @@ export const Login = () => {
             </Button>
             <Button type="submit" loading={forgotSubmitting}>
               Submit Request
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={forcePassword}
+        onClose={() => {}}
+        title="Set a new password"
+        subtitle="This account must change the temporary password before opening the ERP"
+        size="sm"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setPasswordSubmitting(true);
+            try {
+              await api.post('/auth/change-password', {
+                currentPassword,
+                newPassword,
+              });
+              const stored = sessionStorage.getItem('kgms_auth_user');
+              if (stored) {
+                const user = JSON.parse(stored);
+                user.mustChangePassword = false;
+                sessionStorage.setItem('kgms_auth_user', JSON.stringify(user));
+              }
+              toast.success('Password updated');
+              setForcePassword(false);
+              const destination = location.state?.from?.pathname || '/dashboard';
+              navigate(destination, { replace: true });
+            } catch (err) {
+              toast.error(err.response?.data?.message || 'Could not update password');
+            } finally {
+              setPasswordSubmitting(false);
+            }
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="label-base">Current password</label>
+            <input
+              type="password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="input-base"
+              required
+            />
+          </div>
+          <div>
+            <label className="label-base">New password</label>
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="input-base"
+              minLength={8}
+              required
+            />
+            <p className="text-[11px] text-slate-500 mt-1">
+              At least 8 characters, with an uppercase letter, a number, and a symbol.
+            </p>
+          </div>
+          <div className="flex justify-end">
+            <Button type="submit" loading={passwordSubmitting}>
+              Save password
             </Button>
           </div>
         </form>

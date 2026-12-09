@@ -31,6 +31,8 @@ const generatorSchema = new mongoose.Schema(
     },
     warrantyRecord: { type: mongoose.Schema.Types.ObjectId, ref: 'WarrantyRecord' },
     amcContract:    { type: mongoose.Schema.Types.ObjectId, ref: 'AmcContract' },
+    currentRunningHours: { type: Number, min: 0 },
+    lastHourReadingAt: { type: Date },
     isDeleted:      { type: Boolean, default: false },
     createdBy:      { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     updatedBy:      { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

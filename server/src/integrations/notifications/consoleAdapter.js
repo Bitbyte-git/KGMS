@@ -8,6 +8,10 @@ const logger = require('../../config/logger');
  */
 class ConsoleAdapter extends NotificationAdapter {
   async send(recipient, template, data) {
+    if (recipient && typeof recipient === 'object') {
+      logger.info(`[Notification:console] → ${recipient.to} | ${recipient.subject || ''}`);
+      return;
+    }
     logger.debug(`[Notification:console] → ${recipient} | template: ${template} | data: ${JSON.stringify(data)}`);
   }
 }

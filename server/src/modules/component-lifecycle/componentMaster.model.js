@@ -8,6 +8,7 @@ const componentMasterSchema = new mongoose.Schema(
     description: { type: String },
     applicableEditions: { type: [String], enum: BUSINESS_EDITIONS, default: [] },
     defaultServiceIntervalDays: { type: Number, default: 180 },
+    defaultServiceIntervalHours:{ type: Number, min: 0 },
     defaultLifecycleDays:       { type: Number, default: 365 },
     isActive:  { type: Boolean, default: true },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

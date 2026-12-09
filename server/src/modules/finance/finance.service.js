@@ -83,6 +83,52 @@ class FinanceService {
     };
   }
 
+  csvCell(value) {
+    const text = value == null ? '' : String(value);
+    if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
+    return text;
+  }
+
+  async exportInvoicesCsv(editionFilter = {}) {
+    const items = await ExternalInvoice.find(editionFilter)
+      .populate('customer', 'companyName firstName lastName gstin')
+      .sort({ invoiceDate: -1 })
+      .lean();
+
+    const header = [
+      'Invoice Number',
+      'Invoice Date',
+      'Customer',
+      'GSTIN',
+      'Edition',
+      'Taxable Amount',
+      'Tax Amount',
+      'Total Amount',
+      'Paid Amount',
+      'Outstanding',
+      'Status',
+    ];
+    const lines = [header.join(',')];
+    for (const invoice of items) {
+      const customer = invoice.customer?.companyName
+        || `${invoice.customer?.firstName || ''} ${invoice.customer?.lastName || ''}`.trim();
+      lines.push([
+        invoice.invoiceNumber,
+        invoice.invoiceDate ? new Date(invoice.invoiceDate).toISOString().slice(0, 10) : '',
+        customer,
+        invoice.customer?.gstin || '',
+        invoice.businessEdition || '',
+        invoice.subtotal || 0,
+        invoice.taxAmount || 0,
+        invoice.totalAmount || 0,
+        invoice.paidAmount || 0,
+        invoice.outstandingAmount || 0,
+        invoice.status || '',
+      ].map((cell) => this.csvCell(cell)).join(','));
+    }
+    return lines.join('\n');
+  }
+
   async syncWithBilling(userId) {
     const startTime = new Date();
     try {

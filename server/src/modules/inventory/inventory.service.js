@@ -3,6 +3,8 @@ const Category = require('./category.model');
 const Warehouse = require('./warehouse.model');
 const StockBalance = require('./stockBalance.model');
 const StockTransaction = require('./stockTransaction.model');
+const PurchaseRecord = require('./purchaseRecord.model');
+const { generateHumanId } = require('../../utils/idGenerator');
 const { buildPaginationOptions, buildPaginationMeta } = require('../../utils/pagination');
 
 class InventoryService {
@@ -256,6 +258,55 @@ class InventoryService {
         };
       })
       .filter((p) => p.availableStock <= p.minimumStock);
+  }
+
+  async createReorderDrafts(userId) {
+    const lowStock = await this.getLowStockProducts();
+    const created = [];
+
+    for (const product of lowStock) {
+      const edition = product.businessEditions?.[0];
+      if (!edition) continue;
+      const openDraft = await PurchaseRecord.findOne({
+        status: 'DRAFT',
+        isDeleted: false,
+        'items.product': product._id,
+      }).select('_id').lean();
+      if (openDraft) continue;
+
+      const quantity = product.reorderQuantity > 0 ? product.reorderQuantity : Math.max(product.minimumStock || 1, 1);
+      const unitPrice = product.purchasePrice || 0;
+      const taxRate = product.gstRate || 0;
+      const taxable = quantity * unitPrice;
+      const taxAmount = (taxable * taxRate) / 100;
+      const purchaseNumber = await generateHumanId(PurchaseRecord, 'PUR', 'purchaseNumber');
+
+      const draft = await PurchaseRecord.create({
+        purchaseNumber,
+        businessEdition: edition,
+        purchaseDate: new Date(),
+        status: 'DRAFT',
+        paymentStatus: 'UNPAID',
+        items: [{
+          product: product._id,
+          description: product.name,
+          quantity,
+          unitPrice,
+          taxRate,
+          taxAmount,
+          lineTotal: taxable + taxAmount,
+        }],
+        subtotal: taxable,
+        totalTax: taxAmount,
+        grandTotal: taxable + taxAmount,
+        notes: 'Suggested from low-stock scan. Review before recording a goods receipt.',
+        createdBy: userId,
+        updatedBy: userId,
+      });
+      created.push(draft);
+    }
+
+    return created;
   }
 
   // ── Categories & Warehouses ──

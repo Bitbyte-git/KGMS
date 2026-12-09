@@ -7,6 +7,7 @@ const Generator = require('../generator-sales/generator.model');
 const WarrantyRecord = require('../amc-warranty/warrantyRecord.model');
 const AmcContract = require('../amc-warranty/amcContract.model');
 const inventoryService = require('../inventory/inventory.service');
+const componentService = require('../component-lifecycle/component.service');
 const { generateEditionId } = require('../../utils/idGenerator');
 const { buildPaginationOptions, buildPaginationMeta } = require('../../utils/pagination');
 
@@ -225,6 +226,10 @@ class ServiceService {
     request.totalCharges = totalCharges;
     request.updatedBy = userId;
     await request.save();
+
+    if (request.generator && runningHours !== undefined && runningHours !== null && runningHours !== '') {
+      await componentService.applyHourReading(request.generator, runningHours, userId);
+    }
 
     return { request, report };
   }

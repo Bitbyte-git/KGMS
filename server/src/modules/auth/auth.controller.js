@@ -51,6 +51,19 @@ class AuthController {
     }
   }
 
+  async changePassword(req, res, next) {
+    try {
+      const result = await authService.changePassword(
+        req.user.userId,
+        req.body.currentPassword,
+        req.body.newPassword
+      );
+      return success(res, result, 'Password updated');
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async me(req, res, next) {
     try {
       const user = await authService.getMe(req.user.userId);

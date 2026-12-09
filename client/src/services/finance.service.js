@@ -1,6 +1,17 @@
 import api from './api';
 
 export const financeService = {
+  async exportInvoices(params = {}) {
+    const response = await api.get('/finance/invoices/export', { params, responseType: 'blob' });
+    const url = window.URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'kgms-invoices.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
   async getInvoices(params = {}) {
     const { data } = await api.get('/finance/invoices', { params });
     return data;

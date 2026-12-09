@@ -39,6 +39,12 @@ describe('End-to-End API Integration & Security', () => {
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 
+  it('GET /uploads should require an access token', async () => {
+    const res = await request(app).get('/uploads/quotations/sample.pdf');
+    expect(res.status).toBe(401);
+    expect(res.body.code).toBe('AUTH_MISSING_TOKEN');
+  });
+
   it('Unknown routes should return 404 with standardized error response', async () => {
     const res = await request(app).get('/api/v1/nonexistent-endpoint');
     expect(res.status).toBe(404);

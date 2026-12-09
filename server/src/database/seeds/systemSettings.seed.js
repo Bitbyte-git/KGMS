@@ -101,6 +101,13 @@ const SETTINGS = [
     value: ['Ex-Works', 'Door Delivery', 'F.O.R Destination', 'CIF'],
   },
   {
+    key: 'QUOTATION_APPROVAL_THRESHOLD',
+    group: 'FINANCE',
+    label: 'Quotation Auto-Approval Limit (INR)',
+    description: 'Quotations at or below this amount are approved on creation. 0 means every quotation needs approval.',
+    value: 0,
+  },
+  {
     key: 'QUOTATION_VALIDITY_DAYS',
     group: 'SYSTEM',
     label: 'Default Quotation Validity (Days)',

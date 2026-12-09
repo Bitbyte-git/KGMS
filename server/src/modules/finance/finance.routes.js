@@ -8,6 +8,13 @@ const { injectEditionFilter } = require('../../middlewares/edition.middleware');
 router.use(verifyAccessToken);
 
 router.get(
+  '/invoices/export',
+  checkPermission('finance', 'export'),
+  injectEditionFilter,
+  financeController.exportInvoices
+);
+
+router.get(
   '/invoices',
   checkPermission('finance', 'view'),
   injectEditionFilter,

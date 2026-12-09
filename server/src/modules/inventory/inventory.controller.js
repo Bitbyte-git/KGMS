@@ -83,6 +83,15 @@ class InventoryController {
     }
   }
 
+  async createReorderDrafts(req, res, next) {
+    try {
+      const result = await inventoryService.createReorderDrafts(req.user.userId);
+      return success(res, result, 'Draft purchase suggestions created', null, 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async getCategories(req, res, next) {
     try {
       const result = await inventoryService.listCategories();

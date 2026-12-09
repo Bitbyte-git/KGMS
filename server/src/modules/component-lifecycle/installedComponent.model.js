@@ -19,10 +19,13 @@ const installedComponentSchema = new mongoose.Schema(
 
     // Per-instance interval configuration (overrides master defaults)
     serviceIntervalDays:{ type: Number, required: true },
+    serviceIntervalHours:{ type: Number, min: 0 },
     lifecycleDays:      { type: Number, required: true },
 
     // Calculated fields (always derived, stored for query performance)
     nextServiceDueDate: { type: Date, required: true },
+    hoursAtLastService: { type: Number, min: 0 },
+    nextServiceDueHours:{ type: Number, min: 0 },
     expiryDate:         { type: Date },             // installationDate + lifecycleDays
 
     status: { type: String, enum: COMPONENT_STATUSES, default: 'ACTIVE' },

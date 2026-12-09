@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
@@ -40,62 +40,15 @@ import DataTable from '../../components/tables/DataTable';
 import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
-import InteractivePipeline3D from '../../components/visuals/InteractivePipeline3D';
-import Customer360Modal from './components/Customer360Modal';
-import LeadDetailModal from './components/LeadDetailModal';
-import NewEnquiryModal from './components/NewEnquiryModal';
-import CrmSplitWorkspace from './components/CrmSplitWorkspace';
+const InteractivePipeline3D = lazy(() => import('../../components/visuals/InteractivePipeline3D'));
+const Customer360Modal = lazy(() => import('./components/Customer360Modal'));
+const LeadDetailModal = lazy(() => import('./components/LeadDetailModal'));
+const NewEnquiryModal = lazy(() => import('./components/NewEnquiryModal'));
+const CrmSplitWorkspace = lazy(() => import('./components/CrmSplitWorkspace'));
 import crmService from '../../services/crm.service';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { EDITION_LABELS, EDITION_COLORS } from '../../utils/constants';
 
-// 20 Authentic Enterprise Customers (Mirroring our MongoDB Atlas seed)
-const FALLBACK_CUSTOMERS = [
-  { _id: 'cust-01', customerId: 'CUST-00001', firstName: 'Dr. K.', lastName: 'Hariprasad', companyName: 'Apollo Specialty Hospitals', mobile: '+91 98401 82736', email: 'procurement@apollohospitals.com', gstin: '33AAACA0892D1ZV', businessEditions: ['CUMMINS'], totalGenerators: 2, lifetimeValue: 3964800, address: { line1: '21 Greams Lane, Thousand Lights', city: 'Chennai', state: 'Tamil Nadu', pincode: '600006' } },
-  { _id: 'cust-02', customerId: 'CUST-00002', firstName: 'Vikram', lastName: 'Cotah', companyName: 'ITC Grand Chola Luxury Collection', mobile: '+91 98410 29384', email: 'chief.engineer@itchotels.in', gstin: '33AAACI1289J1ZX', businessEditions: ['CUMMINS'], totalGenerators: 1, lifetimeValue: 450000, address: { line1: '63 Mount Road, Guindy', city: 'Chennai', state: 'Tamil Nadu', pincode: '600032' } },
-  { _id: 'cust-03', customerId: 'CUST-00003', firstName: 'Percy', lastName: 'Avari', companyName: 'Taj Coromandel Luxury Hotel', mobile: '+91 98403 39911', email: 'engineering.coromandel@tajhotels.com', gstin: '33AAACT1984K1Z2', businessEditions: ['CUMMINS'], totalGenerators: 1, lifetimeValue: 220000, address: { line1: '37 Mahatma Gandhi Road, Nungambakkam', city: 'Chennai', state: 'Tamil Nadu', pincode: '600034' } },
-  { _id: 'cust-04', customerId: 'CUST-00004', firstName: 'S. N.', lastName: 'Subrahmanyan', companyName: 'Larsen & Toubro Construction HQ', mobile: '+91 98409 18273', email: 'plantmachinery@lntecc.com', gstin: '33AAACL0140P1ZU', businessEditions: ['CUMMINS', 'SOLAR'], totalGenerators: 2, lifetimeValue: 4200000, address: { line1: 'Mount Poonamallee Road, Manapakkam', city: 'Chennai', state: 'Tamil Nadu', pincode: '600089' } },
-  { _id: 'cust-05', customerId: 'CUST-00005', firstName: 'Unsoo', lastName: 'Kim', companyName: 'Hyundai Motor India Limited', mobile: '+91 98418 27364', email: 'facilities@hmil.net', gstin: '33AAACH5829E1ZW', businessEditions: ['CUMMINS'], totalGenerators: 2, lifetimeValue: 8142000, address: { line1: 'Plot H-1, SIPCOT Industrial Park', city: 'Sriperumbudur', state: 'Tamil Nadu', pincode: '602117' } },
-  { _id: 'cust-06', customerId: 'CUST-00006', firstName: 'C. K.', lastName: 'Venkataraman', companyName: 'Titan Company Limited (Precision Div)', mobile: '+91 98450 29384', email: 'energy@titan.co.in', gstin: '33AAACT2839F1Z1', businessEditions: ['CUMMINS', 'SOLAR'], totalGenerators: 1, lifetimeValue: 3750000, address: { line1: 'Plot 3, SIPCOT Industrial Complex', city: 'Hosur', state: 'Tamil Nadu', pincode: '635126' } },
-  { _id: 'cust-07', customerId: 'CUST-00007', firstName: 'Sridhar', lastName: 'Vembu', companyName: 'Zoho Corporation Global HQ', mobile: '+91 98401 92837', email: 'infra-energy@zohocorp.com', gstin: '33AAACZ9821L1ZB', businessEditions: ['SOLAR', 'CUMMINS'], totalGenerators: 3, lifetimeValue: 6350400, address: { line1: 'Estancia IT Park, GST Road', city: 'Guduvanchery', state: 'Tamil Nadu', pincode: '603202' } },
-  { _id: 'cust-08', customerId: 'CUST-00008', firstName: 'Irfan', lastName: 'Razack', companyName: 'Prestige Tech Park Facilities Ltd', mobile: '+91 98451 82736', email: 'operations@prestigeconstructions.com', gstin: '29AAACP8472M1ZD', businessEditions: ['CUMMINS'], totalGenerators: 3, lifetimeValue: 650000, address: { line1: 'Marathahalli-Sarjapur Outer Ring Road', city: 'Bengaluru', state: 'Karnataka', pincode: '560103' } },
-  { _id: 'cust-09', customerId: 'CUST-00009', firstName: 'Dr. P.', lastName: 'Sathyanarayanan', companyName: 'SRM Institute of Science & Technology', mobile: '+91 98402 83746', email: 'maintenance@srmist.edu.in', gstin: '33AAATS3928G1Z9', businessEditions: ['CUMMINS', 'SOLAR'], totalGenerators: 2, lifetimeValue: 2348200, address: { line1: 'SRM Nagar, Potheri', city: 'Kattankulathur', state: 'Tamil Nadu', pincode: '603203' } },
-  { _id: 'cust-10', customerId: 'CUST-00010', firstName: 'B.', lastName: 'Santhanam', companyName: 'Saint-Gobain India World Glass Complex', mobile: '+91 98419 28374', email: 'utilities@saint-gobain.com', gstin: '33AAACS1829H1Z0', businessEditions: ['CUMMINS'], totalGenerators: 1, lifetimeValue: 111628, address: { line1: 'Plot A-1, SIPCOT Industrial Park', city: 'Sriperumbudur', state: 'Tamil Nadu', pincode: '602105' } },
-  { _id: 'cust-11', customerId: 'CUST-00011', firstName: 'L.', lastName: 'Gopalakrishnan', companyName: 'PSG & Sons Charities & Hospitals', mobile: '+91 98422 19283', email: 'procurement@psgtech.edu', gstin: '33AAATP1284D1ZX', businessEditions: ['CUMMINS', 'HONDA'], totalGenerators: 2, lifetimeValue: 578200, address: { line1: 'Post Box 1609, Avinashi Road', city: 'Coimbatore', state: 'Tamil Nadu', pincode: '641004' } },
-  { _id: 'cust-12', customerId: 'CUST-00012', firstName: 'G.', lastName: 'Rajendran', companyName: 'GRT Grand Hotel & Jewel Palace', mobile: '+91 98403 92817', email: 'stores@grtjewels.com', gstin: '33AAACG2938J1ZK', businessEditions: ['HONDA', 'CUMMINS'], totalGenerators: 3, lifetimeValue: 867300, address: { line1: '120 Sir Thyagaraya Road, Pondy Bazaar', city: 'Chennai', state: 'Tamil Nadu', pincode: '600017' } },
-  { _id: 'cust-13', customerId: 'CUST-00013', firstName: 'T. K.', lastName: 'Balaji', companyName: 'Lucas TVS Auto Electricals Ltd', mobile: '+91 98404 82910', email: 'energy@lucas-tvs.com', gstin: '33AAACL1928C1ZP', businessEditions: ['CUMMINS'], totalGenerators: 1, lifetimeValue: 280000, address: { line1: 'MTH Road, Padi', city: 'Chennai', state: 'Tamil Nadu', pincode: '600050' } },
-  { _id: 'cust-14', customerId: 'CUST-00014', firstName: 'S.', lastName: 'Yogarathinam', companyName: 'Saravana Stores Elite Mega Mart', mobile: '+91 98405 82918', email: 'saravana.elite@saravanastores.in', gstin: '33AAACS4829K1Z4', businessEditions: ['HONDA'], totalGenerators: 3, lifetimeValue: 417720, address: { line1: '3 Usman Road, Panagal Park', city: 'Chennai', state: 'Tamil Nadu', pincode: '600017' } },
-  { _id: 'cust-15', customerId: 'CUST-00015', firstName: 'K. T.', lastName: 'Venkatesan', companyName: 'Adyar Ananda Bhavan Sweets & Snacks', mobile: '+91 98406 82919', email: 'engineering@aabsweets.in', gstin: '33AAACA3829L1Z7', businessEditions: ['HONDA'], totalGenerators: 2, lifetimeValue: 578200, address: { line1: '19 Lattice Bridge Road, Adyar', city: 'Chennai', state: 'Tamil Nadu', pincode: '600020' } },
-  { _id: 'cust-16', customerId: 'CUST-00016', firstName: 'Gokulam', lastName: 'Gopalan', companyName: 'Gokulam Park Hotel & Convention', mobile: '+91 98417 82912', email: 'gm@gokulamparkchennai.com', gstin: '33AAACG9281M1Z2', businessEditions: ['HONDA', 'CUMMINS'], totalGenerators: 1, lifetimeValue: 175000, address: { line1: '1 Jawaharlal Nehru Road', city: 'Koyambedu', state: 'Tamil Nadu', pincode: '600107' } },
-  { _id: 'cust-17', customerId: 'CUST-00017', firstName: 'Dr. S.', lastName: 'Gurushankar', companyName: 'Meenakshi Mission Hospital', mobile: '+91 98421 82930', email: 'chiefengineer@mmhrc.in', gstin: '33AAACM3928N1Z5', businessEditions: ['CUMMINS'], totalGenerators: 2, lifetimeValue: 3964800, address: { line1: 'Lake Area, Melur Road', city: 'Madurai', state: 'Tamil Nadu', pincode: '625107' } },
-  { _id: 'cust-18', customerId: 'CUST-00018', firstName: 'R.', lastName: 'Palaniswami', companyName: 'GreenField Agri Farms Cold Storage', mobile: '+91 98428 19283', email: 'greenfield.coldstorage@gmail.com', gstin: '33AAACG1928B1ZS', businessEditions: ['SOLAR'], totalGenerators: 1, lifetimeValue: 2116800, address: { line1: 'SF 214, Valparai Main Road', city: 'Pollachi', state: 'Tamil Nadu', pincode: '642003' } },
-  { _id: 'cust-19', customerId: 'CUST-00019', firstName: 'K.', lastName: 'Nachimuthu', companyName: 'Sunshine Agro Solar Tech Park', mobile: '+91 98429 18274', email: 'sunshineagro.solar@yahoo.com', gstin: '33AAACS9281R1ZT', businessEditions: ['SOLAR'], totalGenerators: 1, lifetimeValue: 890000, address: { line1: 'Palani Road, Bodipatti', city: 'Udumalaipettai', state: 'Tamil Nadu', pincode: '642154' } },
-  { _id: 'cust-20', customerId: 'CUST-00020', firstName: 'Prof. R.', lastName: 'Kathiresan', companyName: 'Rajah Muthiah Medical College', mobile: '+91 98430 19283', email: 'hospitaladmin@annamalaiuniv.ac.in', gstin: '33AAATA1928U1ZV', businessEditions: ['CUMMINS'], totalGenerators: 2, lifetimeValue: 520000, address: { line1: 'Annamalai Nagar', city: 'Chidambaram', state: 'Tamil Nadu', pincode: '608002' } },
-];
-
-// 20 Authentic Enquiries across Divisions
-const FALLBACK_ENQUIRIES = [
-  { _id: 'enq-01', enquiryId: 'ENQ-00001', customer: FALLBACK_CUSTOMERS[0], businessEdition: 'CUMMINS', enquiryType: 'GENERATOR', priority: 'HIGH', status: 'WON', estimatedValue: 3360000, source: 'REFERENCE', requirementDescription: 'Turnkey supply of 2x Cummins C250D5 silent generators for the new ICU and surgical tower with automatic changeover ATS panels.', createdAt: '2026-11-10T09:30:00Z' },
-  { _id: 'enq-02', enquiryId: 'ENQ-00002', customer: FALLBACK_CUSTOMERS[1], businessEdition: 'CUMMINS', enquiryType: 'SERVICE', priority: 'HIGH', status: 'WON', estimatedValue: 450000, source: 'ONLINE', requirementDescription: 'Comprehensive annual AMC contract renewal including Fleetguard filters, Coolant OAT, and round-the-clock standby technician support.', createdAt: '2026-11-11T14:15:00Z' },
-  { _id: 'enq-03', enquiryId: 'ENQ-00003', customer: FALLBACK_CUSTOMERS[2], businessEdition: 'CUMMINS', enquiryType: 'SPARE_PARTS', priority: 'MEDIUM', status: 'QUOTATION_SENT', estimatedValue: 185000, source: 'REFERENCE', requirementDescription: 'Emergency replacement of Stamford MX341 AVR and drive belts for 500kVA backup diesel generator.', createdAt: '2026-11-12T10:45:00Z' },
-  { _id: 'enq-04', enquiryId: 'ENQ-00004', customer: FALLBACK_CUSTOMERS[3], businessEdition: 'SOLAR', enquiryType: 'SOLAR', priority: 'HIGH', status: 'IN_DISCUSSION', estimatedValue: 7500000, source: 'CAMPAIGN', requirementDescription: 'Design and installation of 200kW bifacial commercial rooftop solar PV plant with Sungrow string inverters for admin block.', createdAt: '2026-11-13T16:20:00Z' },
-  { _id: 'enq-05', enquiryId: 'ENQ-00005', customer: FALLBACK_CUSTOMERS[4], businessEdition: 'CUMMINS', enquiryType: 'GENERATOR', priority: 'HIGH', status: 'WON', estimatedValue: 6900000, source: 'REFERENCE', requirementDescription: 'Procurement of 2x Cummins C500D5 heavy duty prime generators for stamping press and paint shop backup power.', createdAt: '2026-11-14T11:00:00Z' },
-  { _id: 'enq-06', enquiryId: 'ENQ-00006', customer: FALLBACK_CUSTOMERS[5], businessEdition: 'SOLAR', enquiryType: 'SOLAR', priority: 'MEDIUM', status: 'QUALIFIED', estimatedValue: 3750000, source: 'REFERENCE', requirementDescription: '100kW rooftop captive solar power plant for watch component precision machining shop floor.', createdAt: '2026-11-14T13:40:00Z' },
-  { _id: 'enq-07', enquiryId: 'ENQ-00007', customer: FALLBACK_CUSTOMERS[6], businessEdition: 'SOLAR', enquiryType: 'SOLAR', priority: 'HIGH', status: 'WON', estimatedValue: 5670000, source: 'CAMPAIGN', requirementDescription: '3x SolarGrid-Pro 50kW hybrid arrays for zero-carbon campus initiative with battery energy storage integration.', createdAt: '2026-11-15T08:50:00Z' },
-  { _id: 'enq-08', enquiryId: 'ENQ-00008', customer: FALLBACK_CUSTOMERS[7], businessEdition: 'CUMMINS', enquiryType: 'SERVICE', priority: 'MEDIUM', status: 'ASSIGNED', estimatedValue: 650000, source: 'COLD_CALL', requirementDescription: 'Major 1000-hour top-overhaul and decarbonization of 3x 500kVA DG sets across IT park basements.', createdAt: '2026-11-15T15:10:00Z' },
-  { _id: 'enq-09', enquiryId: 'ENQ-00009', customer: FALLBACK_CUSTOMERS[8], businessEdition: 'CUMMINS', enquiryType: 'GENERATOR', priority: 'HIGH', status: 'WON', estimatedValue: 1990000, source: 'WALK_IN', requirementDescription: '2x Cummins C125D5 silent acoustic generators for central server data center and biotechnology laboratory.', createdAt: '2026-11-16T10:15:00Z' },
-  { _id: 'enq-10', enquiryId: 'ENQ-00010', customer: FALLBACK_CUSTOMERS[9], businessEdition: 'CUMMINS', enquiryType: 'SPARE_PARTS', priority: 'HIGH', status: 'QUOTATION_SENT', estimatedValue: 320000, source: 'REFERENCE', requirementDescription: 'Bulk supply of Valvoline 15W-40 CI-4 oil drums, Fleetguard LF9009 oil filters, and FS1000 fuel separators.', createdAt: '2026-11-16T12:30:00Z' },
-  { _id: 'enq-11', enquiryId: 'ENQ-00011', customer: FALLBACK_CUSTOMERS[10], businessEdition: 'HONDA', enquiryType: 'GENERATOR', priority: 'MEDIUM', status: 'WON', estimatedValue: 490000, source: 'REFERENCE', requirementDescription: '2x Honda EU70is silent fuel-injected generators for mobile medical diagnostics camp vans.', createdAt: '2026-11-17T09:00:00Z' },
-  { _id: 'enq-12', enquiryId: 'ENQ-00012', customer: FALLBACK_CUSTOMERS[11], businessEdition: 'HONDA', enquiryType: 'GENERATOR', priority: 'MEDIUM', status: 'WON', estimatedValue: 735000, source: 'WALK_IN', requirementDescription: '3x Honda EU70is inverter generators for banquet hall and outdoor rooftop garden events.', createdAt: '2026-11-17T14:45:00Z' },
-  { _id: 'enq-13', enquiryId: 'ENQ-00013', customer: FALLBACK_CUSTOMERS[12], businessEdition: 'CUMMINS', enquiryType: 'SERVICE', priority: 'HIGH', status: 'IN_DISCUSSION', estimatedValue: 280000, source: 'CAMPAIGN', requirementDescription: 'Periodic 250-hour B-check maintenance and vibration analysis for factory power plant.', createdAt: '2026-11-18T11:20:00Z' },
-  { _id: 'enq-14', enquiryId: 'ENQ-00014', customer: FALLBACK_CUSTOMERS[13], businessEdition: 'HONDA', enquiryType: 'GENERATOR', priority: 'LOW', status: 'WON', estimatedValue: 354000, source: 'WALK_IN', requirementDescription: '3x Honda EU30is portable inverter generators for bill desk and jewellery display case lighting.', createdAt: '2026-11-18T16:00:00Z' },
-  { _id: 'enq-15', enquiryId: 'ENQ-00015', customer: FALLBACK_CUSTOMERS[14], businessEdition: 'HONDA', enquiryType: 'GENERATOR', priority: 'HIGH', status: 'WON', estimatedValue: 490000, source: 'REFERENCE', requirementDescription: '2x Honda EU70is silent generators for sweet manufacturing kitchen cold room compressors.', createdAt: '2026-11-19T09:30:00Z' },
-  { _id: 'enq-16', enquiryId: 'ENQ-00016', customer: FALLBACK_CUSTOMERS[15], businessEdition: 'HONDA', enquiryType: 'GENERATOR', priority: 'LOW', status: 'ASSIGNED', estimatedValue: 175000, source: 'ONLINE', requirementDescription: '2x Honda EU22i portable generators for outdoor catering and poolside buffet lighting.', createdAt: '2026-11-19T13:10:00Z' },
-  { _id: 'enq-17', enquiryId: 'ENQ-00017', customer: FALLBACK_CUSTOMERS[16], businessEdition: 'CUMMINS', enquiryType: 'GENERATOR', priority: 'HIGH', status: 'WON', estimatedValue: 3360000, source: 'REFERENCE', requirementDescription: '2x Cummins C250D5 silent acoustic generators for cardiac catheterization lab and emergency trauma unit.', createdAt: '2026-11-19T15:45:00Z' },
-  { _id: 'enq-18', enquiryId: 'ENQ-00018', customer: FALLBACK_CUSTOMERS[17], businessEdition: 'SOLAR', enquiryType: 'SOLAR', priority: 'HIGH', status: 'WON', estimatedValue: 1890000, source: 'CAMPAIGN', requirementDescription: 'SolarGrid-Pro 50kW smart hybrid array for agricultural cold storage banana ripening chambers.', createdAt: '2026-11-20T08:30:00Z' },
-  { _id: 'enq-19', enquiryId: 'ENQ-00019', customer: FALLBACK_CUSTOMERS[18], businessEdition: 'SOLAR', enquiryType: 'SOLAR', priority: 'MEDIUM', status: 'NEW', estimatedValue: 890000, source: 'ONLINE', requirementDescription: 'SolarGrid-Pro 20kW rooftop array for organic fertilizer processing plant.', createdAt: '2026-11-20T10:00:00Z' },
-  { _id: 'enq-20', enquiryId: 'ENQ-00020', customer: FALLBACK_CUSTOMERS[19], businessEdition: 'CUMMINS', enquiryType: 'SERVICE', priority: 'MEDIUM', status: 'NEW', estimatedValue: 520000, source: 'OTHER', requirementDescription: 'Annual maintenance contract inspection and battery replacement for 2x hospital campus diesel generators.', createdAt: '2026-11-20T11:15:00Z' },
-];
 
 export const CrmModule = () => {
   const navigate = useNavigate();
@@ -107,9 +60,10 @@ export const CrmModule = () => {
   const [showStats, setShowStats] = useState(true);
 
   // Data states
-  const [customers, setCustomers] = useState(FALLBACK_CUSTOMERS);
-  const [enquiries, setEnquiries] = useState(FALLBACK_ENQUIRIES);
+  const [customers, setCustomers] = useState([]);
+  const [enquiries, setEnquiries] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [selectedEditionFilter, setSelectedEditionFilter] = useState('ALL');
 
@@ -130,13 +84,20 @@ export const CrmModule = () => {
     setLoading(true);
 
     Promise.all([
-      crmService.getCustomers({ limit: 50 }).catch(() => null),
-      crmService.getEnquiries({ limit: 50 }).catch(() => null),
+      crmService.getCustomers({ limit: 50 }),
+      crmService.getEnquiries({ limit: 50 }),
     ])
       .then(([custRes, enqRes]) => {
         if (!isMounted) return;
-        if (custRes?.data?.length > 0) setCustomers(custRes.data);
-        if (enqRes?.data?.length > 0) setEnquiries(enqRes.data);
+        setCustomers(custRes?.data || []);
+        setEnquiries(enqRes?.data || []);
+        setLoadError('');
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        setCustomers([]);
+        setEnquiries([]);
+        setLoadError(err.response?.data?.message || 'Could not load CRM records. Nothing on this screen is sample data.');
       })
       .finally(() => {
         if (isMounted) setLoading(false);
@@ -449,6 +410,17 @@ export const CrmModule = () => {
           </button>
         </div>
       </div>
+
+      {loadError && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          {loadError}
+        </div>
+      )}
+      {!loading && !loadError && enquiries.length === 0 && (
+        <div className="rounded-2xl border border-[#E8E9EC] bg-white px-4 py-6 text-center text-sm text-[#71717A]">
+          No enquiries in this edition yet. Register a lead to start the pipeline.
+        </div>
+      )}
 
       {/* 2. 4 EXECUTIVE METRIC CARDS */}
       {showStats && (
@@ -768,24 +740,28 @@ export const CrmModule = () => {
 
       {/* VIEWPORT 1: Pipeline Board */}
       {viewMode === 'pipeline' && (
-        <InteractivePipeline3D
-          deals={filteredEnquiries}
-          onAdvanceDeal={handleAdvanceDeal}
-          onRevertDeal={handleRevertDeal}
-          onInspectDeal={handleInspectDeal}
-          onViewCustomer={handleOpenCustomer360}
-          activeEdition={activeEdition}
-        />
+        <Suspense fallback={<div className="h-64 rounded-3xl bg-white border border-[#E8E9EC]" />}>
+          <InteractivePipeline3D
+            deals={filteredEnquiries}
+            onAdvanceDeal={handleAdvanceDeal}
+            onRevertDeal={handleRevertDeal}
+            onInspectDeal={handleInspectDeal}
+            onViewCustomer={handleOpenCustomer360}
+            activeEdition={activeEdition}
+          />
+        </Suspense>
       )}
 
       {/* VIEWPORT 2: Master-Detail Split Workspace */}
       {viewMode === 'split' && (
-        <CrmSplitWorkspace
-          deals={filteredEnquiries}
-          onUpdateStatus={handleAdvanceDeal}
-          onOpenCustomer360={handleOpenCustomer360}
-          onNewEnquiry={() => setEnquiryModalOpen(true)}
-        />
+        <Suspense fallback={<div className="h-64 rounded-3xl bg-white border border-[#E8E9EC]" />}>
+          <CrmSplitWorkspace
+            deals={filteredEnquiries}
+            onUpdateStatus={handleAdvanceDeal}
+            onOpenCustomer360={handleOpenCustomer360}
+            onNewEnquiry={() => setEnquiryModalOpen(true)}
+          />
+        </Suspense>
       )}
 
       {/* VIEWPORT 3: Full Lead Registry Table */}
@@ -856,30 +832,38 @@ export const CrmModule = () => {
       )}
 
       {/* MODALS */}
-      <NewEnquiryModal
-        isOpen={enquiryModalOpen}
-        onClose={() => setEnquiryModalOpen(false)}
-        customers={customers}
-        onEnquiryCreated={handleEnquiryCreated}
-      />
+      <Suspense fallback={null}>
+        {enquiryModalOpen && (
+          <NewEnquiryModal
+            isOpen={enquiryModalOpen}
+            onClose={() => setEnquiryModalOpen(false)}
+            customers={customers}
+            onEnquiryCreated={handleEnquiryCreated}
+          />
+        )}
 
-      <LeadDetailModal
-        isOpen={leadDetailModalOpen}
-        onClose={() => setLeadDetailModalOpen(false)}
-        deal={selectedDeal}
-        onUpdateStatus={handleAdvanceDeal}
-        onOpenCustomer360={handleOpenCustomer360}
-      />
+        {leadDetailModalOpen && (
+          <LeadDetailModal
+            isOpen={leadDetailModalOpen}
+            onClose={() => setLeadDetailModalOpen(false)}
+            deal={selectedDeal}
+            onUpdateStatus={handleAdvanceDeal}
+            onOpenCustomer360={handleOpenCustomer360}
+          />
+        )}
 
-      <Customer360Modal
-        isOpen={customerModalOpen}
-        onClose={() => setCustomerModalOpen(false)}
-        customer={selectedCustomer}
-        onNewEnquiry={(cust) => {
-          setSelectedCustomer(cust);
-          setEnquiryModalOpen(true);
-        }}
-      />
+        {customerModalOpen && (
+          <Customer360Modal
+            isOpen={customerModalOpen}
+            onClose={() => setCustomerModalOpen(false)}
+            customer={selectedCustomer}
+            onNewEnquiry={(cust) => {
+              setSelectedCustomer(cust);
+              setEnquiryModalOpen(true);
+            }}
+          />
+        )}
+      </Suspense>
 
       {/* Approve / Reject CRM Lead Modal */}
       <Modal

@@ -11,6 +11,13 @@ class ComponentService {
     return new Date(d.getTime() + intervalDays * 24 * 60 * 60 * 1000);
   }
 
+  isHourDue(currentHours, nextDueHours, windowHours = 50) {
+    const current = Number(currentHours);
+    const next = Number(nextDueHours);
+    if (!Number.isFinite(current) || !Number.isFinite(next)) return false;
+    return current >= next - windowHours;
+  }
+
   async listInstalledComponents(query = {}, editionFilter = {}) {
     const { page, limit, skip, sort } = buildPaginationOptions(query);
     const filter = { isDeleted: false, ...editionFilter };
@@ -98,12 +105,19 @@ class ComponentService {
     const nextServiceDueDate = this.calculateNextDueDate(installDate, data.serviceIntervalDays);
     const expiryDate = this.calculateNextDueDate(installDate, data.lifecycleDays);
 
+    const intervalHours = Number(data.serviceIntervalHours);
+    const hoursAtInstall = Number(data.hoursAtInstall);
     const component = new InstalledComponent({
       ...data,
       installationDate: installDate,
       nextServiceDueDate,
       expiryDate,
       status: 'ACTIVE',
+      serviceIntervalHours: Number.isFinite(intervalHours) && intervalHours > 0 ? intervalHours : undefined,
+      hoursAtLastService: Number.isFinite(hoursAtInstall) ? hoursAtInstall : undefined,
+      nextServiceDueHours: Number.isFinite(intervalHours) && intervalHours > 0
+        ? (Number.isFinite(hoursAtInstall) ? hoursAtInstall : 0) + intervalHours
+        : undefined,
       installedBy: userId,
       createdBy: userId,
       updatedBy: userId,
@@ -117,7 +131,7 @@ class ComponentService {
    * Servicing this component updates ONLY this component.
    * Brother/sister components in the generator are NOT modified.
    */
-  async serviceComponent(id, { serviceDate, workDone, notes }, userId) {
+  async serviceComponent(id, { serviceDate, workDone, notes, runningHours }, userId) {
     const component = await InstalledComponent.findOne({ _id: id, isDeleted: false });
     if (!component) {
       const err = new Error('Installed component not found');
@@ -128,6 +142,11 @@ class ComponentService {
     const sDate = new Date(serviceDate);
     component.lastServicedAt = sDate;
     component.nextServiceDueDate = this.calculateNextDueDate(sDate, component.serviceIntervalDays);
+    const hours = Number(runningHours);
+    if (Number.isFinite(hours) && component.serviceIntervalHours > 0) {
+      component.hoursAtLastService = hours;
+      component.nextServiceDueHours = hours + component.serviceIntervalHours;
+    }
     component.status = 'ACTIVE';
     component.updatedBy = userId;
     await component.save();
@@ -218,21 +237,78 @@ class ComponentService {
     return component;
   }
 
+  async applyHourReading(generatorId, runningHours, userId) {
+    const hours = Number(runningHours);
+    if (!generatorId || !Number.isFinite(hours) || hours < 0) return null;
+
+    const generator = await Generator.findOne({ _id: generatorId, isDeleted: false });
+    if (!generator) return null;
+    if (generator.currentRunningHours != null && hours < generator.currentRunningHours) {
+      const err = new Error('Hour meter reading cannot be lower than the last recorded reading');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    generator.currentRunningHours = hours;
+    generator.lastHourReadingAt = new Date();
+    if (userId) generator.updatedBy = userId;
+    await generator.save();
+
+    const components = await InstalledComponent.find({
+      generator: generatorId,
+      isDeleted: false,
+      status: 'ACTIVE',
+      serviceIntervalHours: { $gt: 0 },
+      nextServiceDueHours: null,
+    });
+    for (const component of components) {
+      const base = Number(component.hoursAtLastService) || 0;
+      component.nextServiceDueHours = base + component.serviceIntervalHours;
+      component.updatedBy = userId;
+      await component.save();
+    }
+
+    return generator;
+  }
+
   async getDueAlerts(editionFilter = {}) {
     const now = new Date();
-    const threshold = new Date(now.getTime() + 14 * 86400000); // due in 14 days or overdue
+    const threshold = new Date(now.getTime() + 14 * 86400000);
+    const populate = [
+      { path: 'componentMaster', select: 'name code' },
+      { path: 'generator', select: 'equipmentId serialNumber model currentRunningHours' },
+      { path: 'customer', select: 'customerId firstName lastName companyName mobile' },
+    ];
 
-    return InstalledComponent.find({
+    const dateDue = await InstalledComponent.find({
       isDeleted: false,
       status: 'ACTIVE',
       nextServiceDueDate: { $lte: threshold },
       ...editionFilter,
     })
-      .populate('componentMaster', 'name code')
-      .populate('generator', 'equipmentId serialNumber model')
-      .populate('customer', 'customerId firstName lastName companyName mobile')
+      .populate(populate)
       .sort({ nextServiceDueDate: 1 })
       .lean();
+
+    const hourCandidates = await InstalledComponent.find({
+      isDeleted: false,
+      status: 'ACTIVE',
+      serviceIntervalHours: { $gt: 0 },
+      nextServiceDueHours: { $ne: null },
+      ...editionFilter,
+    })
+      .populate(populate)
+      .lean();
+
+    const byId = new Map(dateDue.map((item) => [String(item._id), { ...item, alertReason: 'DATE' }]));
+    for (const item of hourCandidates) {
+      if (!this.isHourDue(item.generator?.currentRunningHours, item.nextServiceDueHours)) continue;
+      const key = String(item._id);
+      const existing = byId.get(key);
+      byId.set(key, { ...(existing || item), alertReason: existing ? 'DATE_AND_HOURS' : 'HOURS' });
+    }
+
+    return Array.from(byId.values());
   }
 
   async listComponentMasters() {

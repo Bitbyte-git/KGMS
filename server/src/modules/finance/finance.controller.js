@@ -2,6 +2,17 @@ const financeService = require('./finance.service');
 const { success } = require('../../utils/response');
 
 class FinanceController {
+  async exportInvoices(req, res, next) {
+    try {
+      const csv = await financeService.exportInvoicesCsv(req.editionFilter);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="kgms-invoices.csv"');
+      return res.status(200).send(csv);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async getInvoices(req, res, next) {
     try {
       const result = await financeService.listInvoices(req.query, req.editionFilter);

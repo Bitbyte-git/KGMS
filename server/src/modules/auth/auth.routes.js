@@ -14,5 +14,11 @@ router.post('/forgot-password', authLimiter, authController.forgotPassword);
 
 // Protected routes
 router.get('/me', verifyAccessToken, authController.me);
+router.post(
+  '/change-password',
+  verifyAccessToken,
+  validate(changePasswordSchema),
+  authController.changePassword
+);
 
 module.exports = router;

@@ -1,17 +1,20 @@
 const config = require('../../config/env');
+const logger = require('../../config/logger');
 const ConsoleAdapter = require('./consoleAdapter');
 
 let adapter;
 
-switch (config.notification.adapter) {
-  case 'email':
-    // TODO: activate when SMTP credentials are configured
-    // const EmailAdapter = require('./emailAdapter');
-    // adapter = new EmailAdapter();
-    throw new Error('Email notification adapter is not yet configured.');
-  case 'console':
-  default:
+if (config.notification.adapter === 'email') {
+  const EmailAdapter = require('./emailAdapter');
+  const emailAdapter = new EmailAdapter();
+  if (emailAdapter.isReady()) {
+    adapter = emailAdapter;
+  } else {
+    logger.warn('NOTIFICATION_ADAPTER=email but SMTP settings are incomplete. Using console delivery.');
     adapter = new ConsoleAdapter();
+  }
+} else {
+  adapter = new ConsoleAdapter();
 }
 
 module.exports = adapter;

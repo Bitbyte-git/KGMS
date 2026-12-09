@@ -1,6 +1,12 @@
 const componentService = require('./component.service');
 
 describe('Component Lifecycle Management Rules', () => {
+  it('flags a component due when the hour meter is inside the warning window', () => {
+    expect(componentService.isHourDue(240, 250, 50)).toBe(true);
+    expect(componentService.isHourDue(180, 250, 50)).toBe(false);
+    expect(componentService.isHourDue(undefined, 250, 50)).toBe(false);
+  });
+
   it('should accurately calculate next service due date based on interval in days', () => {
     const installDate = new Date('2026-01-01T00:00:00.000Z');
     const intervalDays = 180; // 6 months

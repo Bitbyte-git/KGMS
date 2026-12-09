@@ -37,6 +37,12 @@ router.get(
 
 router.get('/products/low-stock', checkPermission('inventory', 'view'), injectEditionFilter, inventoryController.getLowStock);
 
+router.post(
+  '/reorders',
+  checkPermission('inventory', 'create'),
+  inventoryController.createReorderDrafts
+);
+
 router.get(
   '/products/:id',
   checkPermission('inventory', 'view'),

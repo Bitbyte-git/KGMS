@@ -48,6 +48,7 @@ export const ServiceModule = () => {
   const [workPerformed, setWorkPerformed] = useState('');
   const [runningHours, setRunningHours] = useState('');
   const [labourCharges, setLabourCharges] = useState('0');
+  const [fieldMode, setFieldMode] = useState(false);
 
   // Create Ticket Form State
   const [isNewClient, setIsNewClient] = useState(false);
@@ -357,6 +358,17 @@ export const ServiceModule = () => {
 
         <div className="flex items-center gap-2.5 shrink-0">
           <button
+            type="button"
+            onClick={() => setFieldMode((open) => !open)}
+            className={`px-4 py-2.5 rounded-full border text-xs font-semibold cursor-pointer ${
+              fieldMode
+                ? 'bg-[#1E1E1E] text-white border-[#1E1E1E]'
+                : 'bg-[#F2F3F5] text-[#18181B] border-[#E8E9EC]'
+            }`}
+          >
+            {fieldMode ? 'Desk view' : 'Field board'}
+          </button>
+          <button
             onClick={fetchData}
             className="p-2.5 rounded-full bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#18181B] border border-[#E8E9EC] cursor-pointer transition-colors"
             title="Refresh Service Tickets"
@@ -382,6 +394,38 @@ export const ServiceModule = () => {
         <span className="text-[#E8E9EC]">→</span>
         <span>3. Assign Technician & Complete Visit</span>
       </div>
+
+      {fieldMode && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {filteredData.filter((job) => !['COMPLETED', 'CANCELLED', 'CLOSED'].includes(job.status)).length === 0 && (
+            <div className="md:col-span-2 rounded-2xl border border-[#E8E9EC] bg-white px-4 py-8 text-center text-sm text-[#71717A]">
+              No open visits. New bookings appear here for the technician.
+            </div>
+          )}
+          {filteredData
+            .filter((job) => !['COMPLETED', 'CANCELLED', 'CLOSED'].includes(job.status))
+            .map((job) => (
+              <button
+                key={job._id}
+                type="button"
+                onClick={() => openTicketDetail(job)}
+                className="text-left rounded-2xl border border-[#E8E9EC] bg-white p-4 hover:border-[#1E1E1E] cursor-pointer"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold">{job.serviceNumber}</span>
+                  <span className="text-[11px] font-bold uppercase">{(job.status || 'NEW').replace(/_/g, ' ')}</span>
+                </div>
+                <p className="mt-2 font-semibold text-[#18181B]">
+                  {job.customer?.companyName || job.customer?.firstName || 'Customer'}
+                </p>
+                <p className="text-xs text-[#71717A] mt-1">
+                  {job.generator?.serialNumber || job.generator?.model || 'Equipment'} · {job.serviceType?.replace(/_/g, ' ')}
+                </p>
+                <p className="text-xs text-[#18181B] mt-3 font-semibold">Open visit and record the hour meter</p>
+              </button>
+            ))}
+        </div>
+      )}
 
       {/* 2. 4 EXECUTIVE METRIC CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -830,6 +874,7 @@ export const ServiceModule = () => {
                   </div>
                   <div>
                     <label className="label-base">Generator Running Hours</label>
+                    <p className="text-[10px] text-zinc-500 mb-1">Hour meter on the set. This sets the next service reminder.</p>
                     <Input
                       type="number"
                       min="0"

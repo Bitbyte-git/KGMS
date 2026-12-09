@@ -84,6 +84,7 @@ class AuthService {
         department: user.department,
         allowedEditions: user.allowedEditions,
         permissions: tokenPayload.permissions,
+        mustChangePassword: Boolean(user.mustChangePassword),
       },
       accessToken,
       refreshToken,
@@ -163,7 +164,43 @@ class AuthService {
       department: user.department,
       allowedEditions: user.allowedEditions,
       permissions: tokenPayload.permissions,
+      mustChangePassword: Boolean(user.mustChangePassword),
     };
+  }
+
+  async changePassword(userId, currentPassword, newPassword) {
+    const user = await User.findById(userId);
+    if (!user || user.isDeleted) {
+      const err = new Error('User not found');
+      err.statusCode = 404;
+      err.code = 'USER_NOT_FOUND';
+      throw err;
+    }
+
+    const matches = await comparePassword(currentPassword, user.passwordHash);
+    if (!matches) {
+      const err = new Error('Current password is incorrect');
+      err.statusCode = 400;
+      err.code = 'AUTH_INVALID_PASSWORD';
+      throw err;
+    }
+
+    const policyErrors = validatePasswordPolicy(newPassword);
+    if (policyErrors.length) {
+      const err = new Error(policyErrors[0]);
+      err.statusCode = 400;
+      err.code = 'AUTH_PASSWORD_POLICY';
+      throw err;
+    }
+
+    user.passwordHash = await hashPassword(newPassword);
+    user.mustChangePassword = false;
+    user.passwordChangedAt = new Date();
+    user.failedLoginCount = 0;
+    user.lockedUntil = null;
+    await user.save();
+
+    return { mustChangePassword: false };
   }
 }
 

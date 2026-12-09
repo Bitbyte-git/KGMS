@@ -1,6 +1,13 @@
 const quotationService = require('./quotation.service');
 
 describe('Quotation Service Calculations', () => {
+  it('auto-approves only when a positive threshold covers the quotation total', () => {
+    expect(quotationService.shouldAutoApprove(50000, 100000)).toBe(true);
+    expect(quotationService.shouldAutoApprove(100000, 100000)).toBe(true);
+    expect(quotationService.shouldAutoApprove(150000, 100000)).toBe(false);
+    expect(quotationService.shouldAutoApprove(1000, 0)).toBe(false);
+  });
+
   it('should accurately calculate line totals, GST (18% and 5%), discounts, and grand totals', () => {
     const items = [
       {

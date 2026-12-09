@@ -287,6 +287,23 @@ export const FinanceModule = () => {
 
         <div className="flex items-center gap-2 self-start lg:self-center">
           <button
+            type="button"
+            onClick={async () => {
+              try {
+                const params = {};
+                if (activeEdition) params.edition = activeEdition;
+                await financeService.exportInvoices(params);
+                toast.success('Invoice CSV downloaded');
+              } catch (err) {
+                toast.error(err.response?.data?.message || 'Could not export invoices');
+              }
+            }}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#18181B] border border-[#E8E9EC] font-semibold text-xs transition-colors cursor-pointer"
+          >
+            <FileDown size={14} />
+            <span>Export CSV</span>
+          </button>
+          <button
             onClick={handleSync}
             disabled={isSyncing}
             className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#18181B] border border-[#E8E9EC] font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
