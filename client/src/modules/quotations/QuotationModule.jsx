@@ -294,10 +294,10 @@ export const QuotationModule = () => {
       label: 'Quotation #',
       sortable: true,
       render: (val, row) => (
-        <div>
-          <span className="font-mono font-bold text-black block">{val}</span>
+        <div className="whitespace-nowrap">
+          <span className="font-mono font-bold text-[#18181B] block">{val}</span>
           {(row.version > 1 || row.baseQuotationNumber) && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-100 text-black border border-zinc-200 mt-0.5">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#F2F3F5] text-[#18181B] border border-[#E8E9EC] mt-1 whitespace-nowrap">
               v{row.version || 1} {row.latestRevisionSummary?.priceDelta < 0 ? `· Saved ${formatCurrency(Math.abs(row.latestRevisionSummary.priceDelta))}` : ''}
             </span>
           )}
@@ -308,7 +308,7 @@ export const QuotationModule = () => {
       key: 'customer',
       label: 'Customer / Organization',
       render: (val, row) => (
-        <span className="font-bold text-black">
+        <span className="font-semibold text-[#18181B] line-clamp-2 max-w-[210px]">
           {val?.companyName || `${val?.firstName || ''} ${val?.lastName || ''}`.trim() || row.customerName || 'Client'}
         </span>
       ),
@@ -318,7 +318,7 @@ export const QuotationModule = () => {
       label: 'Division',
       render: (val) => (
         <span
-          className={`px-2 py-0.5 rounded text-2xs font-extrabold uppercase border ${val === 'HONDA'
+          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border whitespace-nowrap ${val === 'HONDA'
             ? 'bg-rose-50 text-rose-800 border-rose-200'
             : val === 'CUMMINS'
               ? 'bg-blue-50 text-blue-800 border-blue-200'
@@ -332,12 +332,13 @@ export const QuotationModule = () => {
     {
       key: 'grandTotal',
       label: 'Grand Total (Inc. GST)',
-      render: (val) => <span className="font-mono font-bold text-black">{formatCurrency(val || 0)}</span>,
+      align: 'right',
+      render: (val) => <span className="font-mono font-bold text-[#18181B] tabular-nums whitespace-nowrap">{formatCurrency(val || 0)}</span>,
     },
     {
       key: 'validUntil',
       label: 'Valid Until',
-      render: (val) => <span className="text-xs text-zinc-500 font-medium">{formatDate(val)}</span>,
+      render: (val) => <span className="text-xs text-[#71717A] font-medium whitespace-nowrap">{formatDate(val)}</span>,
     },
     {
       key: 'status',
@@ -347,11 +348,11 @@ export const QuotationModule = () => {
         const isPending = val === 'UNDER_APPROVAL' || val === 'SUBMITTED' || val === 'DRAFT';
         return (
           <span
-            className={`px-2 py-0.5 rounded text-2xs font-mono font-bold uppercase border ${isApproved
+            className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase border whitespace-nowrap ${isApproved
               ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
               : isPending
                 ? 'bg-amber-50 text-amber-800 border-amber-300'
-                : 'bg-zinc-100 text-black border-zinc-200'
+                : 'bg-[#F2F3F5] text-[#18181B] border-[#E8E9EC]'
               }`}
           >
             {(val || 'DRAFT').replace(/_/g, ' ')}
@@ -362,14 +363,15 @@ export const QuotationModule = () => {
     {
       key: 'actions',
       label: 'Action',
+      align: 'right',
       render: (_, row) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 min-w-[200px]">
           <button
             onClick={() => handleDownloadRowPdf(row)}
-            className="px-2 py-1 rounded-lg text-[11px] font-bold bg-zinc-100 text-black hover:bg-black hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1"
+            className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F2F3F5] text-[#18181B] hover:bg-[#1E1E1E] hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
             title="Download Official PDF"
           >
-            <FileDown size={12} /> PDF
+            <FileDown size={11} /> PDF
           </button>
           {(row.status === 'DRAFT' || row.status === 'UNDER_APPROVAL' || row.status === 'SUBMITTED') && (
             <>
@@ -379,7 +381,7 @@ export const QuotationModule = () => {
                   setDecisionMode('APPROVED');
                   setDecisionComments('');
                 }}
-                className="px-2 py-1 rounded-lg text-[10px] font-bold bg-black text-white hover:bg-zinc-800 cursor-pointer"
+                className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1E1E1E] text-white hover:bg-[#F25C38] transition-colors cursor-pointer whitespace-nowrap"
                 title="Approve Quotation with Comments"
               >
                 Approve
@@ -390,7 +392,7 @@ export const QuotationModule = () => {
                   setDecisionMode('REJECTED');
                   setDecisionComments('');
                 }}
-                className="px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer"
+                className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
                 title="Reject Quotation with Reason"
               >
                 Reject
@@ -399,14 +401,14 @@ export const QuotationModule = () => {
           )}
           <button
             onClick={() => openReviseModal(row)}
-            className="px-2 py-1 rounded-lg text-[10px] font-bold bg-zinc-100 text-black hover:bg-black hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1"
+            className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#F2F3F5] text-[#18181B] hover:bg-[#1E1E1E] hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
             title="Revise Price or Configuration"
           >
             <GitBranch size={11} /> Revise
           </button>
           <button
             onClick={() => openHistoryModal(row)}
-            className="px-2 py-1 rounded-lg text-[10px] font-bold bg-white border border-zinc-200 text-zinc-700 hover:border-black hover:text-black transition-colors cursor-pointer inline-flex items-center gap-1"
+            className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white border border-[#E8E9EC] text-[#71717A] hover:border-[#1E1E1E] hover:text-[#18181B] transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
             title="View Revision History"
           >
             <History size={11} /> History
@@ -414,10 +416,10 @@ export const QuotationModule = () => {
           {(row.status === 'APPROVED' || row.status === 'ACCEPTED') && (
             <button
               onClick={() => handleConvertOrder(row)}
-              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1"
+              className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#22C55E]/10 text-[#15803D] border border-[#22C55E]/30 hover:bg-[#22C55E] hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
               title="Convert to Sales Order"
             >
-              <CheckCircle2 size={12} /> Create Order
+              <CheckCircle2 size={11} /> Create Order
             </button>
           )}
         </div>
@@ -427,40 +429,39 @@ export const QuotationModule = () => {
 
   return (
     <div className="space-y-6 w-full max-w-full overflow-hidden">
-      {/* 1. TOP EXECUTIVE COMMAND HEADER (Pure Black Monolith) */}
-      <div className="bg-black text-white rounded-2xl p-6 sm:p-7 border border-zinc-800 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative overflow-hidden">
-        <div className="min-w-0 relative z-10">
+      {/* 1. EDITORIAL HEADER */}
+      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#E8E9EC] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              QUOTATION ENGINE ACTIVE
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#1E1E1E] text-white">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
+              QUOTATION ENGINE
             </span>
-            <span className="text-zinc-600">·</span>
-            <span className="text-2xs text-zinc-400 font-medium">
-              Pipeline Value: <strong className="text-emerald-400 font-bold">{formatCurrency(totalValue)}</strong>
+            <span className="text-xs text-[#71717A] font-medium">
+              Pipeline Value: <strong className="text-[#18181B] font-bold">{formatCurrency(totalValue)}</strong>
             </span>
           </div>
 
-          <h1 className="font-display text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B] tracking-tight leading-tight">
             Price Quotes & Customer Proposals
           </h1>
 
-          <p className="text-xs text-zinc-400 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs text-[#71717A] mt-1 max-w-2xl leading-relaxed">
             Create price quotes with automatic GST, approve or reject with comments, and turn approved quotes into orders.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 relative z-10 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             onClick={fetchData}
-            className="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 cursor-pointer"
+            className="p-2.5 rounded-full bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#18181B] border border-[#E8E9EC] cursor-pointer transition-colors"
             title="Refresh Quotations"
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
           <button
             onClick={() => setModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-100 text-black font-extrabold text-xs transition-all shadow-md active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1E1E1E] hover:bg-[#F25C38] text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
           >
             <Plus size={15} />
             <span>Create New Quotation</span>
@@ -469,73 +470,73 @@ export const QuotationModule = () => {
       </div>
 
       {/* Simple How It Works Bar */}
-      <div className="bg-zinc-50 rounded-2xl border border-zinc-200 px-4 py-3 flex flex-wrap items-center gap-2 text-xs text-zinc-600 font-medium">
-        <span className="px-2 py-0.5 rounded-md bg-black text-white font-bold text-[11px]">HOW IT WORKS</span>
+      <div className="bg-white rounded-2xl border border-[#E8E9EC] px-4 py-3 flex flex-wrap items-center gap-2 text-xs text-[#71717A] font-medium">
+        <span className="px-2.5 py-0.5 rounded-full bg-[#1E1E1E] text-white font-bold text-[10px]">FLOW</span>
         <span>1. Create Price Quote</span>
-        <span className="text-zinc-400">→</span>
+        <span className="text-[#E8E9EC]">→</span>
         <span>2. Approve or Reject with Comments</span>
-        <span className="text-zinc-400">→</span>
+        <span className="text-[#E8E9EC]">→</span>
         <span>3. Click "Create Order" or Download PDF</span>
       </div>
 
       {/* 2. 4 EXECUTIVE METRIC CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="rounded-3xl p-5 bg-gradient-to-br from-[#F25C38] to-[#FA8566] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-white/90 block">
             Active Proposals
           </span>
-          <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold tracking-tight tabular-nums block mt-2 mb-1.5">
             {formatCurrency(totalValue)}
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/20 text-white">
             <TrendingUp size={11} /> {filteredData.length} Live Quotes
           </span>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:border-[#1E1E1E] hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
             Pending Approvals
           </span>
-          <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold text-[#18181B] tracking-tight tabular-nums block mt-2 mb-1.5">
             {pendingCount} Pending
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F59E0B]/15 text-[#B45309]">
             <Clock size={11} /> Admin Review Queue
           </span>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
-            Approved & Ready to Order
+        <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:border-[#1E1E1E] hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
+            Approved & Ready
           </span>
-          <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold text-[#18181B] tracking-tight tabular-nums block mt-2 mb-1.5">
             {approvedCount} Orders
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#22C55E]/10 text-[#15803D]">
             <CheckCircle2 size={11} /> Ready for Conversion
           </span>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:border-[#1E1E1E] hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
             Standard Tax Compliance
           </span>
-          <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold text-[#18181B] tracking-tight tabular-nums block mt-2 mb-1.5">
             18% GST
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-zinc-100 text-zinc-800 border border-zinc-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F2F3F5] text-[#18181B]">
             Server-Calculated HSN
           </span>
         </div>
       </div>
 
       {/* 3. TAB SWITCHER */}
-      <div className="bg-white rounded-2xl border border-zinc-200 p-2 shadow-xs inline-flex flex-wrap items-center gap-1">
+      <div className="bg-white rounded-full border border-[#E8E9EC] p-1.5 shadow-xs inline-flex flex-wrap items-center gap-1">
         <button
           onClick={() => setActiveTab('profiles')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${activeTab === 'profiles'
-            ? 'bg-black text-white shadow-xs font-black'
-            : 'text-zinc-600 hover:text-black'
+          className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${activeTab === 'profiles'
+            ? 'bg-[#1E1E1E] text-white shadow-xs'
+            : 'text-[#71717A] hover:text-[#18181B]'
             }`}
         >
           <Users size={13} /> Client Quote Profiles

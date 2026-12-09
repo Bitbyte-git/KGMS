@@ -409,37 +409,32 @@ export const CrmModule = () => {
 
   return (
     <div className="space-y-6 w-full max-w-full overflow-hidden">
-      {/* 1. TOP EXECUTIVE COMMAND HEADER: Pure Pitch Black Monolith (Identical to Dashboard) */}
-      <div className="bg-black text-white rounded-2xl p-6 sm:p-7 border border-zinc-800 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative overflow-hidden">
-        {/* Subtle Technical Matrix Overlay */}
-        <div className="absolute inset-0 bg-[radial-gradient(#27272a_1px,transparent_1px)] [background-size:16px_16px] opacity-25 pointer-events-none" />
-
-        <div className="min-w-0 relative z-10">
+      {/* 1. EDITORIAL HEADER */}
+      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#E8E9EC] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              COMMERCIAL PIPELINE ACTIVE
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#1E1E1E] text-white">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
+              COMMERCIAL PIPELINE
             </span>
-            <span className="text-zinc-600">·</span>
-            <span className="text-2xs text-zinc-400 font-medium">
-              Pipeline: <strong className="text-emerald-400 font-bold">{formatCurrency(metrics.totalPipeline)}</strong> · Won: <strong className="text-white font-bold">{formatCurrency(metrics.wonValue)}</strong>
+            <span className="text-xs text-[#71717A] font-medium">
+              Pipeline: <strong className="text-[#18181B] font-bold">{formatCurrency(metrics.totalPipeline)}</strong> · Won: <strong className="text-[#22C55E] font-bold">{formatCurrency(metrics.wonValue)}</strong>
             </span>
           </div>
 
-          <h1 className="font-display text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B] tracking-tight leading-tight">
             Customer Leads & Sales Pipeline
           </h1>
 
-          <p className="text-xs text-zinc-400 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs text-[#71717A] mt-1 max-w-2xl leading-relaxed">
             Track deals from initial phone inquiry, site load survey, and price quote to closed won orders.
           </p>
         </div>
 
-        {/* Action Controls: Stark Pure White Button */}
-        <div className="flex items-center gap-3 relative z-10">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             onClick={() => setShowStats(!showStats)}
-            className="px-3 py-2 rounded-xl text-zinc-400 hover:text-white bg-zinc-900 border border-zinc-800 transition-colors text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-full text-[#18181B] bg-[#F2F3F5] hover:bg-[#E8E9EC] border border-[#E8E9EC] transition-colors text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
           >
             <Sliders size={13} />
             <span>{showStats ? 'Hide Numbers' : 'Show Numbers'}</span>
@@ -447,82 +442,78 @@ export const CrmModule = () => {
 
           <button
             onClick={() => setEnquiryModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-100 text-black font-extrabold text-xs transition-all shadow-md active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1E1E1E] hover:bg-[#F25C38] text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
           >
             <Plus size={15} />
-            <span> Register New Customer Lead</span>
+            <span>Register New Lead</span>
           </button>
         </div>
       </div>
 
-      {/* 2. 4 EXECUTIVE METRIC CARDS (Pure White Canvas + Stark Black Figures) */}
+      {/* 2. 4 EXECUTIVE METRIC CARDS */}
       {showStats && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: Active Deal Pipeline */}
-          <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+          <div className="rounded-3xl p-5 bg-gradient-to-br from-[#F25C38] to-[#FA8566] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-white/90 block">
               Active Deal Pipeline
             </span>
-            <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+            <span className="font-display text-3xl font-extrabold tracking-tight tabular-nums block mt-2 mb-1.5">
               {formatCurrency(metrics.totalPipeline)}
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/20 text-white">
               <TrendingUp size={11} /> {metrics.totalCount} Active Deals
             </span>
           </div>
 
-          {/* Card 2: Urgent Leads */}
-          <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+          <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:border-[#1E1E1E] hover:-translate-y-0.5 transition-all">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
               Urgent Sizing Leads
             </span>
-            <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+            <span className="font-display text-3xl font-extrabold text-[#18181B] tracking-tight tabular-nums block mt-2 mb-1.5">
               {metrics.highPriorityCount} Leads
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-rose-50 text-rose-800 border border-rose-300">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EF4444]/10 text-[#EF4444]">
               <Clock size={11} /> 24h Turnaround SLA
             </span>
           </div>
 
-          {/* Card 3: Closed Orders */}
-          <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+          <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:border-[#1E1E1E] hover:-translate-y-0.5 transition-all">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
               Closed Orders (Won)
             </span>
-            <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+            <span className="font-display text-3xl font-extrabold text-[#18181B] tracking-tight tabular-nums block mt-2 mb-1.5">
               {formatCurrency(metrics.wonValue)}
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#22C55E]/10 text-[#15803D]">
               <CheckCircle2 size={11} /> {metrics.wonCount} Converted Deals
             </span>
           </div>
 
-          {/* Card 4: Enterprise Accounts */}
-          <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+          <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:border-[#1E1E1E] hover:-translate-y-0.5 transition-all">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
               Verified Accounts
             </span>
-            <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+            <span className="font-display text-3xl font-extrabold text-[#18181B] tracking-tight tabular-nums block mt-2 mb-1.5">
               {metrics.customerCount} Clients
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-zinc-100 text-zinc-800 border border-zinc-200">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F2F3F5] text-[#18181B]">
               <Building2 size={11} /> South India Territory
             </span>
           </div>
         </div>
       )}
 
-      {/* 3. SIMPLE HOW-IT-WORKS GUIDE + ZERO-CLIPPING TOOLBAR */}
-      <div className="bg-zinc-50 rounded-2xl border border-zinc-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
+      {/* 3. SIMPLE HOW-IT-WORKS GUIDE */}
+      <div className="bg-white rounded-2xl border border-[#E8E9EC] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#71717A]">
         <div className="flex flex-wrap items-center gap-2 font-medium">
-          <span className="px-2 py-0.5 rounded-md bg-black text-white font-bold text-[11px]">HOW IT WORKS</span>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#1E1E1E] text-white font-bold text-[10px]">FLOW</span>
           <span>1. Add Customer Inquiry</span>
-          <span className="text-zinc-400">→</span>
+          <span className="text-[#E8E9EC]">→</span>
           <span>2. Approve or Reject with Comments</span>
-          <span className="text-zinc-400">→</span>
+          <span className="text-[#E8E9EC]">→</span>
           <span>3. Send Price Quote</span>
         </div>
-        <span className="text-[11px] text-zinc-500">Click any phone number to call directly</span>
+        <span className="text-[11px] text-[#71717A]">Click any phone number to call directly</span>
       </div>
 
       <div className="bg-white rounded-2xl border border-zinc-200 p-3.5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">

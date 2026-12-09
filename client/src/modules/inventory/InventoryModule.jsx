@@ -342,40 +342,39 @@ export const InventoryModule = () => {
 
   return (
     <div className="space-y-6 w-full max-w-full overflow-hidden">
-      {/* 1. TOP EXECUTIVE COMMAND HEADER */}
-      <div className="bg-black text-white rounded-2xl p-6 sm:p-7 border border-zinc-800 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative overflow-hidden">
-        <div className="min-w-0 relative z-10">
+      {/* 1. EDITORIAL HEADER */}
+      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#E8E9EC] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              WAREHOUSE STOCK ACTIVE
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#1E1E1E] text-white">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
+              WAREHOUSE STOCK
             </span>
-            <span className="text-zinc-600">·</span>
-            <span className="text-2xs text-zinc-400 font-medium">
-              Inventory Valuation: <strong className="text-emerald-400 font-bold">{formatCurrency(totalValuation)}</strong>
+            <span className="text-xs text-[#71717A] font-medium">
+              Inventory Valuation: <strong className="text-[#18181B] font-bold">{formatCurrency(totalValuation)}</strong>
             </span>
           </div>
 
-          <h1 className="font-display text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B] tracking-tight leading-tight">
             Stock & Spare Parts
           </h1>
 
-          <p className="text-xs text-zinc-400 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs text-[#71717A] mt-1 max-w-2xl leading-relaxed">
             Check available generators, filters, oils, and solar parts. Add new items or update stock counts in 1 click.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 relative z-10 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             onClick={fetchInventory}
-            className="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 cursor-pointer"
+            className="p-2.5 rounded-full bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#18181B] border border-[#E8E9EC] cursor-pointer transition-colors"
             title="Refresh Inventory"
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
           <button
             onClick={() => setModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-100 text-black font-extrabold text-xs transition-all shadow-md active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1E1E1E] hover:bg-[#F25C38] text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
           >
             <Plus size={15} />
             <span>Add New Product Item</span>
@@ -384,61 +383,61 @@ export const InventoryModule = () => {
       </div>
 
       {/* Simple How It Works Bar */}
-      <div className="bg-zinc-50 rounded-2xl border border-zinc-200 px-4 py-3 flex flex-wrap items-center gap-2 text-xs text-zinc-600 font-medium">
-        <span className="px-2 py-0.5 rounded-md bg-black text-white font-bold text-[11px]">HOW IT WORKS</span>
+      <div className="bg-white rounded-2xl border border-[#E8E9EC] px-4 py-3 flex flex-wrap items-center gap-2 text-xs text-[#71717A] font-medium">
+        <span className="px-2.5 py-0.5 rounded-full bg-[#1E1E1E] text-white font-bold text-[10px]">FLOW</span>
         <span>1. Search any generator or spare part</span>
-        <span className="text-zinc-400">→</span>
+        <span className="text-[#E8E9EC]">→</span>
         <span>2. Click "+ Add Stock" to enter any quantity (2, 4, 22, etc.)</span>
-        <span className="text-zinc-400">→</span>
+        <span className="text-[#E8E9EC]">→</span>
         <span>3. Click "Add New Product Item" for new parts</span>
       </div>
 
       {/* 2. 4 EXECUTIVE METRIC CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="rounded-3xl p-5 bg-gradient-to-br from-[#F25C38] to-[#FA8566] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-white/90 block">
             Stock Valuation
           </span>
-          <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold tracking-tight tabular-nums block mt-2 mb-1.5">
             {formatCurrency(totalValuation)}
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/20 text-white">
             <TrendingUp size={11} /> Live Warehouse Balance
           </span>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:border-[#1E1E1E] hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
             Low Stock Alerts
           </span>
-          <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold text-[#18181B] tracking-tight tabular-nums block mt-2 mb-1.5">
             {lowStockCount} Items
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-rose-50 text-rose-800 border border-rose-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EF4444]/10 text-[#EF4444]">
             <AlertTriangle size={11} /> Reorder Triggered
           </span>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:border-[#1E1E1E] hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
             Active Catalog SKUs
           </span>
-          <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold text-[#18181B] tracking-tight tabular-nums block mt-2 mb-1.5">
             {filteredData.length} Products
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-zinc-100 text-zinc-800 border border-zinc-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F2F3F5] text-[#18181B]">
             <Package size={11} /> {warehouses.length} Warehouses
           </span>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:border-[#1E1E1E] hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
             Stock Accuracy
           </span>
-          <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold text-[#18181B] tracking-tight tabular-nums block mt-2 mb-1.5">
             99.8%
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#22C55E]/10 text-[#15803D]">
             <CheckCircle2 size={11} /> Immutable Ledger
           </span>
         </div>

@@ -180,23 +180,89 @@ class ReportsService {
   }
 
   async getTaxSummary(editionFilter = {}, dateRange = {}) {
-    const filter = { ...editionFilter };
-    if (dateRange.startDate && dateRange.endDate) {
-      filter.createdAt = {
-        $gte: new Date(dateRange.startDate),
-        $lte: new Date(dateRange.endDate),
+    const filter = { ...editionFilter, status: { $ne: 'CANCELLED' } };
+    const startRaw = dateRange.startDate || dateRange.fromDate;
+    const endRaw = dateRange.endDate || dateRange.toDate;
+    if (startRaw && endRaw) {
+      const start = new Date(`${String(startRaw).slice(0, 10)}T00:00:00.000Z`);
+      const end = new Date(`${String(endRaw).slice(0, 10)}T23:59:59.999Z`);
+      filter.$or = [
+        { invoiceDate: { $gte: start, $lte: end } },
+        { invoiceDate: { $exists: false }, createdAt: { $gte: start, $lte: end } },
+      ];
+    }
+
+    const invoices = await ExternalInvoice.find(filter)
+      .populate('customer', 'companyName gstin firstName lastName')
+      .sort({ invoiceDate: -1, createdAt: -1 })
+      .lean();
+
+    if (invoices.length > 0) {
+      let totalTaxable = 0;
+      let totalGst = 0;
+      let totalInvoiceValue = 0;
+
+      const records = invoices.map((inv) => {
+        const gross = Number(inv.totalAmount ?? 0);
+        const rawSub = Number(inv.subtotal ?? 0);
+        const rawTax = Number(inv.taxAmount ?? 0);
+        const taxable = rawSub > 0 ? rawSub : gross > 0 ? Math.round((gross / 1.18) * 100) / 100 : 0;
+        const gst = rawTax > 0 ? rawTax : Math.max(0, Math.round((gross - taxable) * 100) / 100);
+        const cgst = Math.round((gst / 2) * 100) / 100;
+        const sgst = Math.round((gst - cgst) * 100) / 100;
+
+        totalTaxable += taxable;
+        totalGst += gst;
+        totalInvoiceValue += gross || taxable + gst;
+
+        return {
+          ...inv,
+          taxableAmount: taxable,
+          gstAmount: gst,
+          cgstAmount: cgst,
+          sgstAmount: sgst,
+          grandTotal: gross || taxable + gst,
+        };
+      });
+
+      const cgstTotal = Math.round((totalGst / 2) * 100) / 100;
+      const sgstTotal = Math.round((totalGst - cgstTotal) * 100) / 100;
+
+      return {
+        records,
+        invoiceCount: records.length,
+        totalTaxable: Math.round(totalTaxable * 100) / 100,
+        totalGst: Math.round(totalGst * 100) / 100,
+        cgstTotal,
+        sgstTotal,
+        totalInvoiceValue: Math.round(totalInvoiceValue * 100) / 100,
       };
     }
 
-    const quotes = await Quotation.find({ ...filter, status: { $in: ['ACCEPTED', 'CONVERTED'] } })
+    const quoteFilter = { ...editionFilter, status: { $in: ['ACCEPTED', 'CONVERTED'] } };
+    if (startRaw && endRaw) {
+      quoteFilter.createdAt = {
+        $gte: new Date(startRaw),
+        $lte: new Date(endRaw),
+      };
+    }
+
+    const quotes = await Quotation.find(quoteFilter)
       .populate('customer', 'companyName gstin')
       .lean();
 
+    const totalTaxable = quotes.reduce((acc, q) => acc + ((q.subtotal || 0) - (q.totalDiscount || 0)), 0);
+    const totalGst = quotes.reduce((acc, q) => acc + (q.totalTax || 0), 0);
+    const totalInvoiceValue = quotes.reduce((acc, q) => acc + (q.grandTotal || 0), 0);
+
     return {
       records: quotes,
-      totalTaxable: quotes.reduce((acc, q) => acc + (q.subtotal - q.totalDiscount), 0),
-      totalGst: quotes.reduce((acc, q) => acc + q.totalTax, 0),
-      totalInvoiceValue: quotes.reduce((acc, q) => acc + q.grandTotal, 0),
+      invoiceCount: quotes.length,
+      totalTaxable,
+      totalGst,
+      cgstTotal: Math.round((totalGst / 2) * 100) / 100,
+      sgstTotal: Math.round((totalGst - totalGst / 2) * 100) / 100,
+      totalInvoiceValue,
     };
   }
 }

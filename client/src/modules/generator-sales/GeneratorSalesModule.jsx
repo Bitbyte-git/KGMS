@@ -198,40 +198,39 @@ export const GeneratorSalesModule = () => {
 
   return (
     <div className="space-y-6 w-full max-w-full overflow-hidden">
-      {/* 1. TOP EXECUTIVE COMMAND HEADER */}
-      <div className="bg-black text-white rounded-2xl p-6 sm:p-7 border border-zinc-800 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative overflow-hidden">
-        <div className="min-w-0 relative z-10">
+      {/* 1. EDITORIAL HEADER */}
+      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#E8E9EC] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              COMMISSIONING FLEET ACTIVE
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#1E1E1E] text-white">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
+              COMMISSIONING FLEET
             </span>
-            <span className="text-zinc-600">·</span>
-            <span className="text-2xs text-zinc-400 font-medium">
-              Sales Orders Billed: <strong className="text-emerald-400 font-bold">{formatCurrency(totalSalesVal)}</strong>
+            <span className="text-xs text-[#71717A] font-medium">
+              Sales Orders Billed: <strong className="text-[#18181B] font-bold">{formatCurrency(totalSalesVal)}</strong>
             </span>
           </div>
 
-          <h1 className="font-display text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B] tracking-tight leading-tight">
             Generator Orders & Delivery
           </h1>
 
-          <p className="text-xs text-zinc-400 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs text-[#71717A] mt-1 max-w-2xl leading-relaxed">
             Track confirmed generator orders, delivery status, installation, and final customer handover.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 relative z-10 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             onClick={fetchOrders}
-            className="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 cursor-pointer"
+            className="p-2.5 rounded-full bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#18181B] border border-[#E8E9EC] cursor-pointer transition-colors"
             title="Refresh Orders"
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
           <button
             onClick={() => toast('Convert an approved quotation in Quotations to create a Sales Order')}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-100 text-black font-extrabold text-xs transition-all shadow-md active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1E1E1E] hover:bg-[#F25C38] text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
           >
             <Plus size={15} />
             <span>Convert From Quote</span>
@@ -240,74 +239,74 @@ export const GeneratorSalesModule = () => {
       </div>
 
       {/* Simple How It Works Bar */}
-      <div className="bg-zinc-50 rounded-2xl border border-zinc-200 px-4 py-3 flex flex-wrap items-center gap-2 text-xs text-zinc-600 font-medium">
-        <span className="px-2 py-0.5 rounded-md bg-black text-white font-bold text-[11px]">HOW IT WORKS</span>
+      <div className="bg-white rounded-2xl border border-[#E8E9EC] px-4 py-3 flex flex-wrap items-center gap-2 text-xs text-[#71717A] font-medium">
+        <span className="px-2.5 py-0.5 rounded-full bg-[#1E1E1E] text-white font-bold text-[10px]">FLOW</span>
         <span>1. Orders appear here from Approved Quotes</span>
-        <span className="text-zinc-400">→</span>
+        <span className="text-[#E8E9EC]">→</span>
         <span>2. Deliver & Install Generator</span>
-        <span className="text-zinc-400">→</span>
+        <span className="text-[#E8E9EC]">→</span>
         <span>3. Confirm Handover (starts 2-Year Warranty)</span>
       </div>
 
       {/* 2. 4 EXECUTIVE METRIC CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
-            Registered Generators
-          </span>
-          <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
-            {generators.length || filteredData.length} Units
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-blue-50 text-blue-800 border border-blue-300">
-            <Zap size={11} /> Serial-Tracked Assets
-          </span>
-        </div>
-
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="rounded-3xl p-5 bg-gradient-to-br from-[#F25C38] to-[#FA8566] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-white/90 block">
             Sales Order Value
           </span>
-          <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold tracking-tight tabular-nums block mt-2 mb-1.5">
             {formatCurrency(totalSalesVal)}
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/20 text-white">
             <TrendingUp size={11} /> {filteredData.length} Orders
           </span>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:border-[#1E1E1E] hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
+            Registered Generators
+          </span>
+          <span className="font-display text-3xl font-extrabold text-[#18181B] tracking-tight tabular-nums block mt-2 mb-1.5">
+            {generators.length || filteredData.length} Units
+          </span>
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F2F3F5] text-[#18181B]">
+            <Zap size={11} /> Serial-Tracked Assets
+          </span>
+        </div>
+
+        <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:border-[#1E1E1E] hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
             Active Commissioning
           </span>
-          <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold text-[#18181B] tracking-tight tabular-nums block mt-2 mb-1.5">
             {commissioningCount} Units
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F59E0B]/15 text-[#B45309]">
             <Wrench size={11} /> On-Site Load Bank Test
           </span>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:border-black transition-all">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:border-[#1E1E1E] hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
             OEM Warranty Handovers
           </span>
-          <span className="font-display text-3xl font-black text-black tracking-tight tabular-nums block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold text-[#18181B] tracking-tight tabular-nums block mt-2 mb-1.5">
             {handedOverCount} Handed Over
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#22C55E]/10 text-[#15803D]">
             <CheckCircle size={11} /> Digital Certificate Issued
           </span>
         </div>
       </div>
 
       {/* 3. TAB SWITCHER */}
-      <div className="bg-white rounded-2xl border border-zinc-200 p-2 shadow-xs inline-flex items-center gap-1">
+      <div className="bg-white rounded-full border border-[#E8E9EC] p-1.5 shadow-xs inline-flex items-center gap-1">
         <button
           onClick={() => setActiveTab('orders')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'orders'
-              ? 'bg-black text-white shadow-xs font-black'
-              : 'text-zinc-600 hover:text-black'
+              ? 'bg-[#1E1E1E] text-white shadow-xs'
+              : 'text-[#71717A] hover:text-[#18181B]'
           }`}
         >
           Sales Orders & Allocation ({filteredData.length})

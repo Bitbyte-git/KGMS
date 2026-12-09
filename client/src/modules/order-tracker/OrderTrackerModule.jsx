@@ -279,24 +279,24 @@ export const OrderTrackerModule = () => {
 
   return (
     <div className="space-y-6 w-full max-w-full overflow-hidden">
-      {/* Header */}
-      <div className="bg-black text-white rounded-2xl p-6 sm:p-7 border border-zinc-800 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      {/* Editorial Header */}
+      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#E8E9EC] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 mb-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#1E1E1E] text-white mb-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
             UNIFIED DEAL MONITORING
           </span>
-          <h1 className="font-display text-2xl sm:text-3xl font-black text-white tracking-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B] tracking-tight">
             End-to-End Quote & Order Tracker
           </h1>
-          <p className="text-xs text-zinc-400 mt-1 max-w-2xl">
+          <p className="text-xs text-[#71717A] mt-1 max-w-2xl">
             Monitor every customer deal in one place — from price quote and revisions to order confirmation, delivery, warranty/AMC, and billing.
           </p>
         </div>
 
         <button
           onClick={fetchAll}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-800 text-xs font-bold self-start lg:self-center cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#1E1E1E] hover:bg-[#F25C38] text-white text-xs font-semibold self-start lg:self-center cursor-pointer transition-colors shadow-xs"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           <span>Refresh Live Status</span>

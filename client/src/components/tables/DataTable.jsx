@@ -14,11 +14,11 @@ import { TableSkeleton } from '../ui/Skeleton';
 import Input from '../ui/Input';
 
 const SortIcon = ({ field, sortField, sortOrder }) => {
-  if (sortField !== field) return <ChevronsUpDown size={13} className="text-slate-300" />;
+  if (sortField !== field) return <ChevronsUpDown size={13} className="text-[#71717A]/50" />;
   return sortOrder === 'asc' ? (
-    <ChevronUp size={13} className="text-teal-600 font-bold" />
+    <ChevronUp size={13} className="text-[#F25C38] font-bold" />
   ) : (
-    <ChevronDown size={13} className="text-teal-600 font-bold" />
+    <ChevronDown size={13} className="text-[#F25C38] font-bold" />
   );
 };
 
@@ -51,27 +51,27 @@ export const DataTable = ({
   };
 
   return (
-    <div className="card overflow-hidden w-full max-w-full border border-slate-200/90 shadow-card">
+    <div className="bg-white rounded-3xl overflow-hidden w-full max-w-full border border-[#E8E9EC] shadow-xs">
       {/* Table Toolbar */}
       {(showSearch || actions) && (
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 bg-white/70 backdrop-blur-xs flex items-center justify-between gap-3 flex-wrap">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#E8E9EC] bg-white flex items-center justify-between gap-3 flex-wrap">
           {showSearch && (
             <div className="relative flex-1 min-w-[200px] max-w-md">
               <Search
                 size={15}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#71717A]"
               />
               <input
                 type="text"
                 value={searchValue}
                 onChange={(e) => onSearchChange?.(e.target.value)}
                 placeholder={searchPlaceholder}
-                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 rounded-xl placeholder-slate-400 text-slate-800 focus:outline-none focus:ring-4 focus:ring-teal-500/15 focus:border-teal-500 transition-all shadow-2xs"
+                className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-[#F2F3F5] hover:bg-white focus:bg-white border border-[#E8E9EC] rounded-full placeholder-[#71717A] text-[#18181B] focus:outline-none focus:border-[#1E1E1E] transition-all"
               />
               {searchValue && (
                 <button
                   onClick={() => onSearchChange?.('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717A] hover:text-[#18181B] p-0.5 cursor-pointer"
                 >
                   <X size={14} />
                 </button>
@@ -120,7 +120,7 @@ export const DataTable = ({
               </tr>
             ) : (
               data.map((row, ri) => (
-                <tr key={row._id || ri} className="hover:bg-teal-50/20 transition-colors">
+                <tr key={row._id || ri} className="hover:bg-[#F7F7F7] transition-colors">
                   {columns.map((col) => {
                     const alignCls =
                       col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left';
@@ -139,7 +139,7 @@ export const DataTable = ({
 
       {/* Pagination Footer */}
       {totalPages > 0 && (
-        <div className="px-4 sm:px-6 py-3.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between gap-4 text-xs flex-wrap">
+        <div className="px-4 sm:px-6 py-3.5 border-t border-[#E8E9EC] bg-[#F2F3F5]/60 flex items-center justify-between gap-4 text-xs flex-wrap">
           <span className="text-slate-500 font-medium">
             Showing{' '}
             <strong className="text-slate-800">

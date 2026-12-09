@@ -46,13 +46,26 @@ export const AdministrationModule = () => {
 
   const [resetTarget, setResetTarget] = useState(null);
   const [resetPwd, setResetPwd] = useState('');
+  const [departments, setDepartments] = useState([]);
+
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [profileFirstName, setProfileFirstName] = useState('');
+  const [profileLastName, setProfileLastName] = useState('');
+  const [profileMobile, setProfileMobile] = useState('');
+
+  const [editSettingTarget, setEditSettingTarget] = useState(null);
+  const [editSettingValue, setEditSettingValue] = useState('');
+
+  const [auditSearch, setAuditSearch] = useState('');
+  const [auditActionFilter, setAuditActionFilter] = useState('ALL');
 
   const fetchAdminData = useCallback(async () => {
     setLoading(true);
     try {
-      const [uRes, rRes, sRes, aRes, sessRes, hRes] = await Promise.all([
+      const [uRes, rRes, dRes, sRes, aRes, sessRes, hRes] = await Promise.all([
         adminService.getUsers({ limit: 50 }).catch(() => ({ data: [] })),
         adminService.getRoles().catch(() => ({ data: [] })),
+        adminService.getDepartments().catch(() => ({ data: [] })),
         adminService.getSettings().catch(() => ({ data: [] })),
         adminService.getAuditLogs({ limit: 50 }).catch(() => ({ data: [] })),
         adminService.getSessions().catch(() => ({ data: [] })),
@@ -60,6 +73,7 @@ export const AdministrationModule = () => {
       ]);
       setUsers(uRes.data || []);
       setRoles(rRes.data || []);
+      setDepartments(dRes.data || []);
       setSettings(sRes.data || []);
       setAuditLogs(aRes.data || []);
       setSessions(sessRes.data || []);
@@ -92,7 +106,10 @@ export const AdministrationModule = () => {
     }
     const newVal = typeof setting.value === 'boolean' ? !setting.value : setting.value;
     if (typeof setting.value !== 'boolean') {
-      toast.success(`Setting ${setting.key} is active (${JSON.stringify(setting.value)})`);
+      setEditSettingTarget(setting);
+      setEditSettingValue(
+        typeof setting.value === 'object' ? JSON.stringify(setting.value) : String(setting.value ?? '')
+      );
       return;
     }
     try {
@@ -241,24 +258,24 @@ export const AdministrationModule = () => {
 
   return (
     <div className="space-y-6 w-full max-w-full overflow-hidden">
-      {/* Header */}
-      <div className="bg-black text-white rounded-2xl p-6 sm:p-7 border border-zinc-800 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      {/* Editorial Header */}
+      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#E8E9EC] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 mb-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#1E1E1E] text-white mb-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
             SINGLE ADMIN CONTROL MODEL (CWB v3.2)
           </span>
-          <h1 className="font-display text-2xl sm:text-3xl font-black text-white tracking-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B] tracking-tight">
             Admin & Team Settings
           </h1>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-xs text-[#71717A] mt-1">
             Add admin accounts, reset passwords, view logged-in devices, and check system health.
           </p>
         </div>
 
         <button
           onClick={fetchAdminData}
-          className="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 self-start lg:self-center cursor-pointer"
+          className="p-2.5 rounded-full bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#18181B] border border-[#E8E9EC] self-start lg:self-center cursor-pointer transition-colors"
           title="Refresh Administration Data"
         >
           <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
@@ -266,12 +283,12 @@ export const AdministrationModule = () => {
       </div>
 
       {/* Simple How It Works Bar */}
-      <div className="bg-zinc-50 rounded-2xl border border-zinc-200 px-4 py-3 flex flex-wrap items-center gap-2 text-xs text-zinc-600 font-medium">
-        <span className="px-2 py-0.5 rounded-md bg-black text-white font-bold text-[11px]">HOW IT WORKS</span>
+      <div className="bg-white rounded-2xl border border-[#E8E9EC] px-4 py-3 flex flex-wrap items-center gap-2 text-xs text-[#71717A] font-medium">
+        <span className="px-2.5 py-0.5 rounded-full bg-[#1E1E1E] text-white font-bold text-[10px]">FLOW</span>
         <span>1. Add or disable Admin users</span>
-        <span className="text-zinc-400">→</span>
+        <span className="text-[#E8E9EC]">→</span>
         <span>2. Click "Reset" to change any password</span>
-        <span className="text-zinc-400">→</span>
+        <span className="text-[#E8E9EC]">→</span>
         <span>3. Review activity history & active sessions</span>
       </div>
 
@@ -317,10 +334,34 @@ export const AdministrationModule = () => {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
                 Full Access Across All 10 Modules
               </span>
+              {currentUser?._id && (
+                <>
+                  <button
+                    onClick={() => {
+                      setProfileFirstName(currentUser.firstName || '');
+                      setProfileLastName(currentUser.lastName || '');
+                      setProfileMobile(currentUser.mobile || '');
+                      setIsEditProfileOpen(true);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-black hover:text-white text-black text-xs font-bold transition-all cursor-pointer"
+                  >
+                    Edit My Profile
+                  </button>
+                  <button
+                    onClick={() => {
+                      setResetTarget(currentUser);
+                      setResetPwd('');
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-black hover:text-white text-black text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <KeyRound size={13} /> Change Password
+                  </button>
+                </>
+              )}
               <button
                 onClick={() => setIsCreateUserOpen(true)}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-black hover:bg-zinc-800 text-white text-xs font-extrabold transition-all cursor-pointer"
@@ -345,33 +386,75 @@ export const AdministrationModule = () => {
 
       {/* Tab 2: System Settings */}
       {activeTab === 'settings' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {settings.map((s) => (
-            <div
-              key={s._id || s.key}
-              onClick={() => handleToggleSetting(s)}
-              className="bg-white rounded-2xl p-5 border border-zinc-200 hover:border-black shadow-xs transition-all cursor-pointer flex items-start justify-between gap-4"
-            >
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="font-mono text-xs font-black text-black">{s.key}</span>
-                  <span className="px-2 py-0.5 rounded bg-zinc-100 text-zinc-600 text-[10px] font-bold uppercase">
-                    {s.group || 'SYSTEM'}
-                  </span>
-                  {s.isEditable === false && (
-                    <span className="px-2 py-0.5 rounded bg-zinc-200 text-zinc-700 text-[10px] font-bold">
-                      LOCKED
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs font-bold text-zinc-800">{s.label}</p>
-                {s.description && <p className="text-[11px] text-zinc-500 mt-0.5">{s.description}</p>}
-              </div>
-              <span className="font-mono text-xs font-bold text-black bg-zinc-50 px-2.5 py-1 rounded border border-zinc-200 shrink-0 max-w-[160px] truncate">
-                {typeof s.value === 'object' ? JSON.stringify(s.value) : String(s.value)}
+        <div className="space-y-4">
+          <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <span className="text-[10px] font-mono font-bold uppercase text-zinc-400 block">
+                Business Editions
               </span>
+              <p className="font-display font-black text-sm text-black mt-1">
+                Cummins DG · Honda Portable · Solar Plants
+              </p>
+              <p className="text-[11px] text-zinc-500 mt-0.5">
+                Multi-division scope active across ERP modules
+              </p>
             </div>
-          ))}
+            <div>
+              <span className="text-[10px] font-mono font-bold uppercase text-zinc-400 block">
+                Master Data: Roles
+              </span>
+              <p className="font-display font-black text-sm text-black mt-1">
+                {roles.length} Configured Role{roles.length === 1 ? '' : 's'}
+              </p>
+              <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                {roles.map((r) => r.name || r.code).join(', ') || 'ADMIN'}
+              </p>
+            </div>
+            <div>
+              <span className="text-[10px] font-mono font-bold uppercase text-zinc-400 block">
+                Master Data: Departments
+              </span>
+              <p className="font-display font-black text-sm text-black mt-1">
+                {departments.length} Active Department{departments.length === 1 ? '' : 's'}
+              </p>
+              <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                {departments.map((d) => d.name || d.code).join(', ') || 'Sales, Service, Inventory, Finance'}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {settings.map((s) => (
+              <div
+                key={s._id || s.key}
+                onClick={() => handleToggleSetting(s)}
+                className="bg-white rounded-2xl p-5 border border-zinc-200 hover:border-black shadow-xs transition-all cursor-pointer flex items-start justify-between gap-4"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-mono text-xs font-black text-black">{s.key}</span>
+                    <span className="px-2 py-0.5 rounded bg-zinc-100 text-zinc-600 text-[10px] font-bold uppercase">
+                      {s.group || 'SYSTEM'}
+                    </span>
+                    {s.isEditable === false ? (
+                      <span className="px-2 py-0.5 rounded bg-zinc-200 text-zinc-700 text-[10px] font-bold">
+                        LOCKED
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 text-[10px] font-bold">
+                        {typeof s.value === 'boolean' ? 'TOGGLE' : 'EDIT'}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs font-bold text-zinc-800">{s.label}</p>
+                  {s.description && <p className="text-[11px] text-zinc-500 mt-0.5">{s.description}</p>}
+                </div>
+                <span className="font-mono text-xs font-bold text-black bg-zinc-50 px-2.5 py-1 rounded border border-zinc-200 shrink-0 max-w-[160px] truncate">
+                  {typeof s.value === 'object' ? JSON.stringify(s.value) : String(s.value)}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -386,6 +469,9 @@ export const AdministrationModule = () => {
                 <div>
                   <p className="font-bold text-black">
                     {sess.user?.email || 'Admin Session'} · <span className="font-mono text-zinc-500">{sess.ipAddress || 'localhost'}</span>
+                    <span className="ml-2 text-[11px] font-normal text-zinc-500">
+                      Signed in: {formatDate(sess.createdAt || sess.lastUsedAt || sess.updatedAt)}
+                    </span>
                   </p>
                   <p className="text-[11px] text-zinc-400 truncate max-w-xl">{sess.userAgent || 'Browser Session'}</p>
                 </div>
@@ -404,13 +490,52 @@ export const AdministrationModule = () => {
 
       {/* Tab 4: Audit Trail */}
       {activeTab === 'audit' && (
-        <DataTable
-          columns={auditColumns}
-          data={auditLogs}
-          loading={loading}
-          emptyTitle="No audit events recorded yet"
-          emptyDescription="All Admin mutations, approvals, and session revocations are logged here."
-        />
+        <div className="space-y-3">
+          <div className="bg-white rounded-2xl p-4 border border-zinc-200 flex flex-wrap items-center justify-between gap-3">
+            <input
+              type="text"
+              value={auditSearch}
+              onChange={(e) => setAuditSearch(e.target.value)}
+              placeholder="Filter audit logs by actor, module, or action..."
+              className="w-full sm:w-72 px-3 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 text-xs text-black focus:outline-none focus:border-black"
+            />
+            <div className="flex flex-wrap items-center gap-1.5">
+              {['ALL', 'CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'REVOKE'].map((act) => (
+                <button
+                  key={act}
+                  onClick={() => setAuditActionFilter(act)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                    auditActionFilter === act ? 'bg-black text-white' : 'bg-zinc-100 text-zinc-600'
+                  }`}
+                >
+                  {act}
+                </button>
+              ))}
+            </div>
+          </div>
+          <DataTable
+            columns={auditColumns}
+            data={auditLogs.filter((log) => {
+              if (
+                auditActionFilter !== 'ALL' &&
+                !String(log.action || '').toUpperCase().includes(auditActionFilter)
+              ) {
+                return false;
+              }
+              if (!auditSearch.trim()) return true;
+              const q = auditSearch.trim().toLowerCase();
+              return (
+                String(log.actor?.email || '').toLowerCase().includes(q) ||
+                String(log.action || '').toLowerCase().includes(q) ||
+                String(log.module || '').toLowerCase().includes(q) ||
+                String(log.entityType || '').toLowerCase().includes(q)
+              );
+            })}
+            loading={loading}
+            emptyTitle="No audit events recorded yet"
+            emptyDescription="All Admin mutations, approvals, and session revocations are logged here."
+          />
+        </div>
       )}
 
       {/* Tab 5: System Health */}
@@ -564,6 +689,119 @@ export const AdministrationModule = () => {
             </Button>
             <Button type="submit" loading={isSubmitting}>
               Update Password
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit My Profile Modal */}
+      <Modal
+        isOpen={isEditProfileOpen}
+        onClose={() => setIsEditProfileOpen(false)}
+        title="Edit My Profile"
+        subtitle={currentUser?.email}
+        size="sm"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!currentUser?._id) return;
+            setIsSubmitting(true);
+            try {
+              await adminService.updateUser(currentUser._id, {
+                firstName: profileFirstName,
+                lastName: profileLastName,
+                mobile: profileMobile,
+              });
+              toast.success('Profile details updated');
+              setIsEditProfileOpen(false);
+              fetchAdminData();
+            } catch (err) {
+              toast.error(err.response?.data?.message || 'Failed to update profile');
+            } finally {
+              setIsSubmitting(false);
+            }
+          }}
+          className="space-y-4"
+        >
+          <Input
+            label="First Name"
+            value={profileFirstName}
+            onChange={(e) => setProfileFirstName(e.target.value)}
+            required
+          />
+          <Input
+            label="Last Name"
+            value={profileLastName}
+            onChange={(e) => setProfileLastName(e.target.value)}
+            required
+          />
+          <Input
+            label="Mobile Number"
+            value={profileMobile}
+            onChange={(e) => setProfileMobile(e.target.value)}
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setIsEditProfileOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              Save Profile
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Non-Boolean System Setting Modal */}
+      <Modal
+        isOpen={Boolean(editSettingTarget)}
+        onClose={() => setEditSettingTarget(null)}
+        title="Update System Setting"
+        subtitle={editSettingTarget?.key}
+        size="sm"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!editSettingTarget) return;
+            setIsSubmitting(true);
+            let parsedValue = editSettingValue;
+            try {
+              if (
+                editSettingValue.trim().startsWith('{') ||
+                editSettingValue.trim().startsWith('[') ||
+                !Number.isNaN(Number(editSettingValue))
+              ) {
+                parsedValue = JSON.parse(editSettingValue);
+              }
+            } catch {
+              parsedValue = editSettingValue;
+            }
+            try {
+              await adminService.updateSetting(editSettingTarget.key, parsedValue);
+              toast.success(`Updated ${editSettingTarget.key}`);
+              setEditSettingTarget(null);
+              fetchAdminData();
+            } catch (err) {
+              toast.error(err.response?.data?.message || 'Failed to update setting');
+            } finally {
+              setIsSubmitting(false);
+            }
+          }}
+          className="space-y-4"
+        >
+          <Input
+            label={editSettingTarget?.label || 'Setting Value'}
+            value={editSettingValue}
+            onChange={(e) => setEditSettingValue(e.target.value)}
+            required
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setEditSettingTarget(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              Save Setting
             </Button>
           </div>
         </form>

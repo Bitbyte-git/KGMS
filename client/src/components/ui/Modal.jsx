@@ -45,19 +45,19 @@ export const Modal = ({
 
       {/* Modal Panel Container */}
       <div
-        className={`relative w-full ${sizeMap[size] || sizeMap.md} bg-white rounded-2xl shadow-2xl border border-zinc-200 flex flex-col max-h-[92vh] sm:max-h-[88vh] z-10 animate-in fade-in zoom-in-95 duration-200 overflow-hidden`}
+        className={`relative w-full ${sizeMap[size] || sizeMap.md} bg-white rounded-3xl shadow-2xl border border-[#E8E9EC] flex flex-col max-h-[92vh] sm:max-h-[88vh] z-10 animate-in fade-in zoom-in-95 duration-200 overflow-hidden`}
       >
         {/* Pinned Header */}
         {(title || !hideClose) && (
-          <div className="flex items-center justify-between px-6 pt-6 pb-5 border-b border-zinc-200 bg-white shrink-0">
+          <div className="flex items-center justify-between px-6 pt-6 pb-5 border-b border-[#E8E9EC] bg-white shrink-0">
             <div>
               {title && (
-                <h2 className="font-display text-lg font-black text-black tracking-tight flex items-center gap-2.5">
-                  <span className="w-1 h-5 rounded-full bg-black shrink-0" />
+                <h2 className="font-display text-lg font-bold text-[#18181B] tracking-tight flex items-center gap-2.5">
+                  <span className="w-1.5 h-5 rounded-full bg-[#F25C38] shrink-0" />
                   <span>{title}</span>
                 </h2>
               )}
-              {subtitle && <p className="text-xs text-zinc-500 mt-1 ml-3.5 font-medium">{subtitle}</p>}
+              {subtitle && <p className="text-xs text-[#71717A] mt-1 ml-4 font-medium">{subtitle}</p>}
             </div>
             {!hideClose && (
               <button

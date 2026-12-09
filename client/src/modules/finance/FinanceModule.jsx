@@ -270,17 +270,17 @@ export const FinanceModule = () => {
 
   return (
     <div className="space-y-6 w-full max-w-full overflow-hidden">
-      {/* Header */}
-      <div className="bg-black text-white rounded-2xl p-6 sm:p-7 border border-zinc-800 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+      {/* Editorial Header */}
+      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#E8E9EC] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 mb-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#1E1E1E] text-white mb-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
             FINANCE & RECEIVABLES LEDGER
           </span>
-          <h1 className="font-display text-2xl sm:text-3xl font-black text-white tracking-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B] tracking-tight">
             Invoices & Customer Payments
           </h1>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-xs text-[#71717A] mt-1">
             Create GST invoices, see who still owes money, and record customer payments received.
           </p>
         </div>
@@ -289,14 +289,14 @@ export const FinanceModule = () => {
           <button
             onClick={handleSync}
             disabled={isSyncing}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 font-bold text-xs transition-all cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#F2F3F5] hover:bg-[#E8E9EC] text-[#18181B] border border-[#E8E9EC] font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
           >
             <RefreshCw size={14} className={isSyncing ? 'animate-spin' : ''} />
             <span>{isSyncing ? 'Syncing...' : 'Sync Ledger'}</span>
           </button>
           <button
             onClick={() => setIsCreateOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-100 text-black font-extrabold text-xs transition-all shadow-md active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1E1E1E] hover:bg-[#F25C38] text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
           >
             <Plus size={14} />
             <span>New Invoice</span>
@@ -305,61 +305,61 @@ export const FinanceModule = () => {
       </div>
 
       {/* Simple How It Works Bar */}
-      <div className="bg-zinc-50 rounded-2xl border border-zinc-200 px-4 py-3 flex flex-wrap items-center gap-2 text-xs text-zinc-600 font-medium">
-        <span className="px-2 py-0.5 rounded-md bg-black text-white font-bold text-[11px]">HOW IT WORKS</span>
+      <div className="bg-white rounded-2xl border border-[#E8E9EC] px-4 py-3 flex flex-wrap items-center gap-2 text-xs text-[#71717A] font-medium">
+        <span className="px-2.5 py-0.5 rounded-full bg-[#1E1E1E] text-white font-bold text-[10px]">FLOW</span>
         <span>1. Click "New Invoice" to bill a customer</span>
-        <span className="text-zinc-400">→</span>
+        <span className="text-[#E8E9EC]">→</span>
         <span>2. Click "Pay" when money is received</span>
-        <span className="text-zinc-400">→</span>
+        <span className="text-[#E8E9EC]">→</span>
         <span>3. Balance updates automatically</span>
       </div>
 
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:-translate-y-0.5 hover:shadow-card-hover hover:border-[#1E1E1E] transition-all duration-150">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
-            Total Billed (Live)
-          </span>
-          <span className="font-display text-3xl font-black text-black block mt-2 mb-1">
-            {formatCurrency(totalBilled)}
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-zinc-100 text-black border border-zinc-200">
-            <Receipt size={11} /> {filteredData.length} Invoices
-          </span>
-        </div>
-
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:-translate-y-0.5 hover:shadow-card-hover hover:border-[#1E1E1E] transition-all duration-150">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="rounded-3xl p-5 bg-gradient-to-br from-[#F25C38] to-[#FA8566] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-white/90 block">
             Collected Receipts
           </span>
-          <span className="font-display text-3xl font-black text-black block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold block mt-2 mb-1.5 tabular-nums">
             {formatCurrency(totalPaid)}
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/20 text-white">
             <CheckCircle2 size={11} /> Cleared Funds
           </span>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:-translate-y-0.5 hover:shadow-card-hover hover:border-[#1E1E1E] transition-all duration-150">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:-translate-y-0.5 hover:border-[#1E1E1E] transition-all duration-150">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
+            Total Billed (Live)
+          </span>
+          <span className="font-display text-3xl font-extrabold text-[#18181B] block mt-2 mb-1.5 tabular-nums">
+            {formatCurrency(totalBilled)}
+          </span>
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F2F3F5] text-[#18181B]">
+            <Receipt size={11} /> {filteredData.length} Invoices
+          </span>
+        </div>
+
+        <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:-translate-y-0.5 hover:border-[#1E1E1E] transition-all duration-150">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
             Total Receivables
           </span>
-          <span className="font-display text-3xl font-black text-black block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold text-[#18181B] block mt-2 mb-1.5 tabular-nums">
             {formatCurrency(totalOutstanding)}
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-rose-50 text-rose-800 border border-rose-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#EF4444]/10 text-[#EF4444]">
             <AlertTriangle size={11} /> Pending Collection
           </span>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-xs hover:-translate-y-0.5 hover:shadow-card-hover hover:border-[#1E1E1E] transition-all duration-150">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 block">
+        <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs hover:-translate-y-0.5 hover:border-[#1E1E1E] transition-all duration-150">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#71717A] block">
             Reconciliation Status
           </span>
-          <span className="font-display text-3xl font-black text-black block mt-2 mb-1">
+          <span className="font-display text-3xl font-extrabold text-[#18181B] block mt-2 mb-1.5">
             Synced
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#22C55E]/10 text-[#15803D]">
             <Clock size={11} /> MongoDB Ledger
           </span>
         </div>

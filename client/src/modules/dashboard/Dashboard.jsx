@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import reportsService from '../../services/reports.service';
@@ -9,39 +9,22 @@ import {
   Zap,
   Wrench,
   ShieldCheck,
-  Users,
-  AlertTriangle,
-  ArrowUpRight,
-  Clock,
-  CheckCircle2,
-  Package,
   Plus,
   FileSpreadsheet,
-  Cpu,
-  Layers,
-  Sparkles,
-  DollarSign,
   Activity,
   ArrowRight,
+  ArrowUpRight,
   Rotate3d,
-  BarChart3,
-  Calendar,
-  Award,
-  Filter,
-  Check,
-  Flame,
-  Sun,
-  ShieldAlert,
-  ChevronRight,
-  RefreshCw,
   Phone,
-  FileText,
+  Search,
+  RefreshCw,
+  Calendar,
   SlidersHorizontal,
-  ExternalLink,
-  HelpCircle,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
+  AreaChart,
+  Area,
   LineChart,
   Line,
   XAxis,
@@ -54,10 +37,9 @@ import {
 } from 'recharts';
 import { selectActiveEdition, setActiveEdition, clearActiveEdition } from '../../store/slices/editionSlice';
 import { selectUser } from '../../store/slices/authSlice';
-import { formatCurrency, formatNumber, formatDate } from '../../utils/formatters';
-import { BUSINESS_EDITIONS, EDITION_LABELS } from '../../utils/constants';
+import { formatCurrency, formatDate } from '../../utils/formatters';
+import { EDITION_LABELS } from '../../utils/constants';
 
-// Aggregated monthly sales trajectory
 const REVENUE_TREND = [
   { month: 'Jun', honda: 1850000, cummins: 3400000, solar: 950000, total: 6200000 },
   { month: 'Jul', honda: 2100000, cummins: 4200000, solar: 1200000, total: 7500000 },
@@ -69,9 +51,40 @@ const REVENUE_TREND = [
 
 const EDITION_DISTRIBUTION = [
   { key: 'CUMMINS', name: 'Cummins Generators', value: 27000000, color: '#2563EB', share: '53.8%', desc: 'Heavy Factory & Hospital DG' },
-  { key: 'HONDA', name: 'Honda Inverters', value: 14600000, color: '#E11D48', share: '29.1%', desc: 'Portable Silent Generators' },
-  { key: 'SOLAR', name: 'Solar Rooftop Plants', value: 8600000, color: '#D97706', share: '17.1%', desc: 'Solar Energy Systems' },
+  { key: 'HONDA', name: 'Honda Inverters', value: 14600000, color: '#F25C38', share: '29.1%', desc: 'Portable Silent Generators' },
+  { key: 'SOLAR', name: 'Solar Rooftop Plants', value: 8600000, color: '#10B981', share: '17.1%', desc: 'Solar Energy Systems' },
 ];
+
+const DIVISION_HARDWARE_CARDS = {
+  ALL: {
+    badge: 'FLAGSHIP FLEET',
+    title: 'Cummins C250D5 · 250 kVA',
+    subtitle: 'Active Telemetry & 3D Digital Twin',
+    serial: 'FLEET · 48 UNITS',
+    warranty: '98.2% SLA',
+  },
+  CUMMINS: {
+    badge: 'HEAVY INDUSTRIAL',
+    title: 'Cummins C250D5 / C500D5',
+    subtitle: 'Acoustic Enclosure & Prime Power DG',
+    serial: '32 ACTIVE UNITS',
+    warranty: '2-YR OEM',
+  },
+  HONDA: {
+    badge: 'SILENT PORTABLE',
+    title: 'Honda EU70is Inverter',
+    subtitle: 'Eco-Throttle Fuel-Injected Silent Set',
+    serial: '16 ACTIVE UNITS',
+    warranty: '2-YR OEM',
+  },
+  SOLAR: {
+    badge: 'HYBRID BESS',
+    title: 'SolarGrid-Pro 50kW',
+    subtitle: 'Rooftop PV Array & Smart String Inverter',
+    serial: '12 ACTIVE PLANTS',
+    warranty: '5-YR PERF',
+  },
+};
 
 const EDITION_METRICS = {
   ALL: {
@@ -80,27 +93,15 @@ const EDITION_METRICS = {
     revenueDelta: '+14.8% YoY',
     revenueTarget: 'Target: ₹6.00 Cr',
     revenueAchieved: '83.7% Achieved',
-    unitsTitle: 'Generators Sold',
     unitsValue: '48 Units',
     unitsDelta: '+22% this year',
-    unitsSub: 'Delivered & Commissioned',
-    unitsBadges: ['32 Cummins DG', '16 Honda Silent'],
     serviceOpen: '14 Open',
     serviceVisits: '4 Visits Today',
-    serviceOnSite: '4 On-Site at Client',
-    serviceWorkshop: '10 In Workshop',
     amcClients: '86 Clients',
     amcExpiring: '7 Expiring Soon',
-    amcRenewalRate: 'Renewal Rate: 98.2%',
-    amcValue: '₹1.28 Cr Yearly',
     leadsCount: '64 Leads',
-    leadsDelta: '+8 New calls this week',
     winRate: '42.5% Deals Won',
-    winSub: '12 quotes converted to sales',
     stockValue: '₹1,84,00,000',
-    stockLow: '5 items low in warehouse',
-    dueCount: '11 Units Due',
-    dueSub: 'Oil, filter & PM check needed',
   },
   CUMMINS: {
     revenue: '₹2,70,00,000',
@@ -108,27 +109,15 @@ const EDITION_METRICS = {
     revenueDelta: '+16.2% YoY',
     revenueTarget: 'Target: ₹3.20 Cr',
     revenueAchieved: '84.4% Achieved',
-    unitsTitle: 'Cummins DG Sold',
     unitsValue: '32 Units',
     unitsDelta: '+24% this year',
-    unitsSub: 'Heavy Industrial & Hospital DG',
-    unitsBadges: ['22 C250D5 Silent', '10 C500D5 Prime'],
     serviceOpen: '8 Open',
     serviceVisits: '3 Visits Today',
-    serviceOnSite: '3 On-Site at Client',
-    serviceWorkshop: '5 In Workshop',
     amcClients: '54 Clients',
     amcExpiring: '4 Expiring Soon',
-    amcRenewalRate: 'Renewal Rate: 98.8%',
-    amcValue: '₹92.4 L Yearly',
     leadsCount: '34 Leads',
-    leadsDelta: '+5 New calls this week',
     winRate: '45.2% Deals Won',
-    winSub: '7 quotes converted to sales',
     stockValue: '₹1,24,00,000',
-    stockLow: '3 items low in warehouse',
-    dueCount: '7 Generators Due',
-    dueSub: '250h/500h B-Check & LF9009 due',
   },
   HONDA: {
     revenue: '₹1,46,00,000',
@@ -136,27 +125,15 @@ const EDITION_METRICS = {
     revenueDelta: '+12.5% YoY',
     revenueTarget: 'Target: ₹1.75 Cr',
     revenueAchieved: '83.4% Achieved',
-    unitsTitle: 'Honda Portable Sold',
     unitsValue: '16 Units',
     unitsDelta: '+18% this year',
-    unitsSub: 'Silent Inverter Generators',
-    unitsBadges: ['10 EU70is Silent', '6 EU30is / EU22i'],
     serviceOpen: '4 Open',
     serviceVisits: '1 Visit Today',
-    serviceOnSite: '1 On-Site at Client',
-    serviceWorkshop: '3 In Workshop',
     amcClients: '24 Clients',
     amcExpiring: '2 Expiring Soon',
-    amcRenewalRate: 'Renewal Rate: 97.1%',
-    amcValue: '₹22.6 L Yearly',
     leadsCount: '21 Leads',
-    leadsDelta: '+2 New calls this week',
     winRate: '39.4% Deals Won',
-    winSub: '3 quotes converted to sales',
     stockValue: '₹32,00,000',
-    stockLow: '1 item low in warehouse',
-    dueCount: '3 Generators Due',
-    dueSub: 'Spark plug & 10W-30 oil due',
   },
   SOLAR: {
     revenue: '₹86,00,000',
@@ -164,27 +141,15 @@ const EDITION_METRICS = {
     revenueDelta: '+19.4% YoY',
     revenueTarget: 'Target: ₹1.05 Cr',
     revenueAchieved: '81.9% Achieved',
-    unitsTitle: 'Solar Plants Installed',
     unitsValue: '12 Plants',
     unitsDelta: '+28% this year',
-    unitsSub: 'Commercial Rooftop & Hybrid PV',
-    unitsBadges: ['8 Rooftop 50kW', '4 Hybrid BESS'],
     serviceOpen: '2 Open',
     serviceVisits: '0 Visits Today',
-    serviceOnSite: '0 On-Site at Client',
-    serviceWorkshop: '2 In Workshop',
     amcClients: '8 Clients',
     amcExpiring: '1 Expiring Soon',
-    amcRenewalRate: 'Renewal Rate: 96.5%',
-    amcValue: '₹13.0 L Yearly',
     leadsCount: '9 Leads',
-    leadsDelta: '+1 New call this week',
     winRate: '40.0% Deals Won',
-    winSub: '2 quotes converted to sales',
     stockValue: '₹28,00,000',
-    stockLow: '1 item low in warehouse',
-    dueCount: '1 Plant Due',
-    dueSub: 'Inverter & array cleaning due',
   },
 };
 
@@ -202,21 +167,20 @@ const COMPONENT_DUE_ITEMS = [
   { edition: 'SOLAR', component: 'String Inverter DC Surge Arrestor Check', unit: 'SolarGrid-Pro 50kW at GreenField Farms', status: 'Due Soon' },
 ];
 
-// Simple, High-Contrast Tooltip
 const SimpleChartTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     const total = payload.reduce((sum, p) => sum + (p.value || 0), 0);
     return (
-      <div className="bg-black text-white p-3.5 rounded-xl shadow-2xl border border-zinc-800 text-xs min-w-[200px]">
+      <div className="bg-[#1E1E1E] text-white p-3.5 rounded-2xl shadow-2xl border border-zinc-800 text-xs min-w-[210px]">
         <div className="flex items-center justify-between border-b border-zinc-800 pb-2 mb-2">
-          <span className="font-bold text-zinc-300">{label} Sales</span>
-          <span className="font-mono text-2xs text-emerald-400 font-bold">{formatCurrency(total)}</span>
+          <span className="font-bold text-zinc-300">{label} Revenue</span>
+          <span className="font-mono text-[11px] text-[#22C55E] font-bold">{formatCurrency(total)}</span>
         </div>
         <div className="space-y-1.5 font-sans">
           {payload.map((entry, index) => (
             <div key={`item-${index}`} className="flex items-center justify-between gap-4 text-xs">
               <span className="flex items-center gap-2 text-zinc-300">
-                <span className="w-2 h-2 rounded-xs" style={{ backgroundColor: entry.color }} />
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
                 <span>{entry.name}</span>
               </span>
               <span className="font-mono font-bold text-white tabular-nums">
@@ -237,19 +201,34 @@ export const Dashboard = () => {
   const user = useSelector(selectUser);
   const activeEdition = useSelector(selectActiveEdition);
   const editionKey = activeEdition || 'ALL';
+
   const [liveStats, setLiveStats] = useState(null);
   const [liveRenewals, setLiveRenewals] = useState([]);
   const [liveDueAlerts, setLiveDueAlerts] = useState([]);
+  const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    let mounted = true;
+  // Interactive UI controls
+  const [chartType, setChartType] = useState('area'); // 'area' | 'line'
+  const [chartRange, setChartRange] = useState('6M'); // '3M' | '6M'
+  const [visibleSeries, setVisibleSeries] = useState({
+    cummins: true,
+    honda: true,
+    solar: true,
+  });
+  const [goalMode, setGoalMode] = useState('ANNUAL'); // 'ANNUAL' | 'QUARTERLY'
+  const [hoveredSlice, setHoveredSlice] = useState(null);
+  const [attentionTab, setAttentionTab] = useState('renewals');
+  const [queueSearch, setQueueSearch] = useState('');
+
+  const loadDashboard = async () => {
+    setRefreshing(true);
     const params = activeEdition ? { division: activeEdition, edition: activeEdition } : {};
-    Promise.all([
-      reportsService.getDashboard(params).catch(() => null),
-      amcWarrantyService.getUpcomingRenewals({ ...params, limit: 4 }).catch(() => null),
-      componentService.getDueAlerts({ ...params, limit: 4 }).catch(() => null),
-    ]).then(([dashRes, amcRes, dueRes]) => {
-      if (!mounted) return;
+    try {
+      const [dashRes, amcRes, dueRes] = await Promise.all([
+        reportsService.getDashboard(params).catch(() => null),
+        amcWarrantyService.getUpcomingRenewals({ ...params, limit: 6 }).catch(() => null),
+        componentService.getDueAlerts({ ...params, limit: 6 }).catch(() => null),
+      ]);
       if (dashRes?.data) setLiveStats(dashRes.data);
       if (Array.isArray(amcRes?.data) && amcRes.data.length > 0) {
         setLiveRenewals(
@@ -277,79 +256,94 @@ export const Dashboard = () => {
       } else {
         setLiveDueAlerts([]);
       }
-    });
-    return () => {
-      mounted = false;
-    };
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDashboard();
   }, [activeEdition]);
 
   const baseMetrics = EDITION_METRICS[editionKey] || EDITION_METRICS.ALL;
   const kpis = liveStats?.kpis;
   const m = kpis
     ? {
-      ...baseMetrics,
-      revenue:
-        typeof kpis.totalRevenue === 'number' && kpis.totalRevenue > 0
-          ? `₹${kpis.totalRevenue.toLocaleString('en-IN')}`
-          : baseMetrics.revenue,
-      unitsSold:
-        typeof kpis.generatorsSold === 'number' && kpis.generatorsSold > 0
-          ? `${kpis.generatorsSold} Units`
-          : baseMetrics.unitsSold,
-      openService:
-        typeof kpis.activeServiceTickets === 'number'
-          ? `${kpis.activeServiceTickets} Open`
-          : baseMetrics.openService,
-      amcActive:
-        typeof kpis.activeAmcContracts === 'number' && kpis.activeAmcContracts > 0
-          ? `${kpis.activeAmcContracts} Clients`
-          : baseMetrics.amcActive,
-    }
+        ...baseMetrics,
+        revenue:
+          typeof kpis.totalRevenue === 'number' && kpis.totalRevenue > 0
+            ? `₹${kpis.totalRevenue.toLocaleString('en-IN')}`
+            : baseMetrics.revenue,
+        unitsValue:
+          typeof kpis.generatorsSold === 'number' && kpis.generatorsSold > 0
+            ? `${kpis.generatorsSold} Units`
+            : baseMetrics.unitsValue,
+        serviceOpen:
+          typeof kpis.activeServiceTickets === 'number'
+            ? `${kpis.activeServiceTickets} Open`
+            : baseMetrics.serviceOpen,
+        amcClients:
+          typeof kpis.activeAmcContracts === 'number' && kpis.activeAmcContracts > 0
+            ? `${kpis.activeAmcContracts} Clients`
+            : baseMetrics.amcClients,
+      }
     : baseMetrics;
 
-  const visibleRenewals =
+  const baseRenewals =
     liveRenewals.length > 0
       ? liveRenewals
       : activeEdition
         ? AMC_RENEWAL_ITEMS.filter((item) => item.edition === activeEdition)
-        : AMC_RENEWAL_ITEMS.slice(0, 3);
-  const visibleDueItems =
+        : AMC_RENEWAL_ITEMS;
+
+  const baseDueItems =
     liveDueAlerts.length > 0
       ? liveDueAlerts
       : activeEdition
         ? COMPONENT_DUE_ITEMS.filter((item) => item.edition === activeEdition)
-        : COMPONENT_DUE_ITEMS.slice(0, 3);
-  const liveTrendData =
+        : COMPONENT_DUE_ITEMS;
+
+  const visibleRenewals = useMemo(() => {
+    if (!queueSearch.trim()) return baseRenewals;
+    const q = queueSearch.trim().toLowerCase();
+    return baseRenewals.filter(
+      (r) =>
+        String(r.customer || '').toLowerCase().includes(q) ||
+        String(r.model || '').toLowerCase().includes(q) ||
+        String(r.edition || '').toLowerCase().includes(q)
+    );
+  }, [baseRenewals, queueSearch]);
+
+  const visibleDueItems = useMemo(() => {
+    if (!queueSearch.trim()) return baseDueItems;
+    const q = queueSearch.trim().toLowerCase();
+    return baseDueItems.filter(
+      (c) =>
+        String(c.component || '').toLowerCase().includes(q) ||
+        String(c.unit || '').toLowerCase().includes(q) ||
+        String(c.status || '').toLowerCase().includes(q)
+    );
+  }, [baseDueItems, queueSearch]);
+
+  const fullTrendData =
     Array.isArray(liveStats?.monthlyRevenueTrend) && liveStats.monthlyRevenueTrend.length > 0
       ? liveStats.monthlyRevenueTrend.map((row) => {
           const cummins = row.cummins ?? row.CUMMINS ?? 0;
           const honda = row.honda ?? row.HONDA ?? 0;
           const solar = row.solar ?? row.SOLAR ?? 0;
-          const total =
-            activeEdition === 'CUMMINS'
-              ? cummins
-              : activeEdition === 'HONDA'
-              ? honda
-              : activeEdition === 'SOLAR'
-              ? solar
-              : cummins + honda + solar;
-          return { month: row.month, cummins, honda, solar, total };
+          return { month: row.month, cummins, honda, solar, total: cummins + honda + solar };
         })
-      : REVENUE_TREND.map((row) => ({
-          ...row,
-          total:
-            activeEdition === 'CUMMINS'
-              ? row.cummins
-              : activeEdition === 'HONDA'
-              ? row.honda
-              : activeEdition === 'SOLAR'
-              ? row.solar
-              : (row.cummins || 0) + (row.honda || 0) + (row.solar || 0),
-        }));
+      : REVENUE_TREND;
+
+  const liveTrendData = chartRange === '3M' ? fullTrendData.slice(-3) : fullTrendData;
 
   const yAxisMax = Math.max(
     1000000,
-    ...liveTrendData.flatMap((d) => [d.cummins || 0, d.honda || 0, d.solar || 0])
+    ...liveTrendData.flatMap((d) => [
+      visibleSeries.cummins ? d.cummins || 0 : 0,
+      visibleSeries.honda ? d.honda || 0 : 0,
+      visibleSeries.solar ? d.solar || 0 : 0,
+    ])
   );
   const yAxisCeiling = Math.ceil(yAxisMax / 1000000) * 1000000;
 
@@ -385,25 +379,52 @@ export const Dashboard = () => {
     else dispatch(setActiveEdition(ed));
   };
 
+  const toggleSeries = (key) => {
+    setVisibleSeries((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      if (!next.cummins && !next.honda && !next.solar) return prev;
+      return next;
+    });
+  };
+
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const fullName = `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Administrator';
-  const [attentionTab, setAttentionTab] = useState('renewals');
+  const todayLabel = new Date().toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
   const achievedPct = (() => {
     const match = String(m.revenueAchieved || '').match(/([\d.]+)%/);
-    return match ? Math.min(100, Math.max(8, Number(match[1]))) : 82;
+    const base = match ? Math.min(100, Math.max(8, Number(match[1]))) : 82;
+    return goalMode === 'QUARTERLY' ? Math.min(100, Math.round(base * 1.08)) : base;
   })();
 
+  const hardwareCard = DIVISION_HARDWARE_CARDS[editionKey] || DIVISION_HARDWARE_CARDS.ALL;
+
   return (
-    <div className="space-y-6 w-full max-w-full overflow-hidden">
-      {/* 1. CLEAN EDITORIAL GREETING & DIVISION SWITCHER */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-1">
+    <div className="space-y-6 w-full max-w-full overflow-hidden pb-6">
+      {/* 1. EDITORIAL HEADER & INTERACTIVE DIVISION SWITCHER */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pt-1">
         <div>
+          <div className="flex items-center gap-2.5 mb-1.5">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#E8E9EC] text-[11px] font-semibold text-[#71717A]">
+              <Calendar size={11} className="text-[#F25C38]" />
+              {todayLabel}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#22C55E]/10 text-[#15803D] text-[11px] font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
+              Live ERP Sync
+            </span>
+          </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B] tracking-tight">
             {greeting}, {fullName}
           </h1>
-          <p className="text-xs text-[#71717A] mt-1">
-            Monitor dealership revenue, generator orders, field service, and stock in one view.
+          <p className="text-xs text-[#71717A] mt-0.5">
+            Stay on top of dealership revenue, generator orders, field service, and stock across divisions.
           </p>
         </div>
 
@@ -433,6 +454,14 @@ export const Dashboard = () => {
           </div>
 
           <button
+            onClick={loadDashboard}
+            className="p-2 rounded-full bg-white border border-[#E8E9EC] hover:border-[#1E1E1E] text-[#18181B] transition-colors cursor-pointer"
+            title="Refresh live metrics"
+          >
+            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+          </button>
+
+          <button
             onClick={() => navigate('/crm')}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1E1E1E] hover:bg-[#F25C38] text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
           >
@@ -442,24 +471,25 @@ export const Dashboard = () => {
         </div>
       </div>
 
-      {/* 2. TOP 2-COLUMN BENTO ROW (Spacious 6 + 6) */}
+      {/* 2. TOP 3-COLUMN EXECUTIVE BENTO ROW (4 + 4 + 4) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Card 1 (6 cols): Total Revenue & Division Wallets */}
-        <div className="lg:col-span-6 bg-white rounded-3xl p-6 border border-[#E8E9EC] shadow-xs flex flex-col justify-between gap-6">
+        {/* Card 1 (5 cols): Total Revenue Balance & Division Sub-Cards */}
+        <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-[#E8E9EC] hover:border-[#1E1E1E] transition-colors shadow-xs flex flex-col justify-between gap-5">
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[#71717A]">Total Sales Revenue</span>
-              <span className="text-[11px] font-mono font-semibold text-[#22C55E]">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#22C55E]/10 text-[11px] font-mono font-bold text-[#15803D]">
+                <ArrowUpRight size={11} />
                 {m.revenueDelta}
               </span>
             </div>
 
             <div className="mt-2">
-              <span className="font-display text-3xl sm:text-[32px] font-extrabold text-[#18181B] tracking-tight tabular-nums block">
+              <span className="font-display text-3xl sm:text-[34px] font-extrabold text-[#18181B] tracking-tight tabular-nums block">
                 {m.revenue}
               </span>
               <span className="text-[11px] text-[#71717A] mt-1 block">
-                Billed across {activeEdition ? EDITION_LABELS[activeEdition] : 'all 3 divisions'}
+                Billed across {activeEdition ? EDITION_LABELS[activeEdition] : 'all 3 business divisions'}
               </span>
             </div>
 
@@ -483,42 +513,47 @@ export const Dashboard = () => {
 
           <div className="pt-4 border-t border-[#E8E9EC]">
             <div className="flex items-center justify-between text-[11px] font-semibold text-[#71717A] mb-2.5">
-              <span>Divisions</span>
-              <span>Share of total</span>
+              <span>Division Wallets</span>
+              <span>Click to filter</span>
             </div>
             <div className="grid grid-cols-3 gap-2">
-              {liveDistributionBase.map((divItem) => (
-                <button
-                  key={divItem.key}
-                  onClick={() => handleEditionChange(activeEdition === divItem.key ? 'ALL' : divItem.key)}
-                  className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                    activeEdition === divItem.key
-                      ? 'bg-[#1E1E1E] text-white border-[#1E1E1E]'
-                      : 'bg-[#F2F3F5] hover:bg-white border-transparent hover:border-[#1E1E1E] text-[#18181B]'
-                  }`}
-                >
-                  <span className="text-[10px] font-bold uppercase tracking-wider opacity-75 block">
-                    {divItem.key}
-                  </span>
-                  <span className="font-mono text-sm font-bold block mt-1">{divItem.share}</span>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#22C55E] mt-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" /> Active
-                  </span>
-                </button>
-              ))}
+              {liveDistributionBase.map((divItem) => {
+                const isActive = activeEdition === divItem.key;
+                return (
+                  <button
+                    key={divItem.key}
+                    onClick={() => handleEditionChange(isActive ? 'ALL' : divItem.key)}
+                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-[#1E1E1E] text-white border-[#1E1E1E]'
+                        : 'bg-[#F2F3F5] hover:bg-white border-transparent hover:border-[#1E1E1E] text-[#18181B]'
+                    }`}
+                  >
+                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75 block">
+                      {divItem.key}
+                    </span>
+                    <span className="font-mono text-sm font-bold block mt-1 tabular-nums">
+                      {divItem.share}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#22C55E] mt-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" /> Active
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
 
-        {/* Card 2 (6 cols): 2x2 Clean Metric Tiles */}
-        <div className="lg:col-span-6 bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs grid grid-cols-2 gap-3.5">
+        {/* Card 2 (4 cols): 2x2 Signature Metric Tiles */}
+        <div className="lg:col-span-4 bg-white rounded-3xl p-5 border border-[#E8E9EC] shadow-xs grid grid-cols-2 gap-3.5">
           <button
             type="button"
             onClick={() => navigate('/finance')}
-            className="text-left p-4 rounded-2xl bg-gradient-to-br from-[#F25C38] to-[#FA8566] text-white shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+            className="text-left p-4 rounded-2xl bg-gradient-to-br from-[#F25C38] to-[#FA8566] text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-white/90">Division Total</span>
+              <span className="text-xs font-semibold text-white/95">Division Total</span>
               <span className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
                 <TrendingUp size={13} className="text-white" />
               </span>
@@ -527,7 +562,7 @@ export const Dashboard = () => {
               <span className="font-display text-2xl font-extrabold tracking-tight tabular-nums block">
                 {displayRevenueShort}
               </span>
-              <span className="text-[11px] font-medium text-white/85 mt-1 block truncate">
+              <span className="text-[11px] font-medium text-white/90 mt-1 block truncate">
                 {m.revenueDelta}
               </span>
             </div>
@@ -536,7 +571,7 @@ export const Dashboard = () => {
           <button
             type="button"
             onClick={() => navigate('/generator-sales')}
-            className="text-left p-4 rounded-2xl bg-[#F2F3F5] border border-transparent hover:border-[#1E1E1E] hover:bg-white transition-all cursor-pointer flex flex-col justify-between"
+            className="text-left p-4 rounded-2xl bg-[#F2F3F5] border border-transparent hover:border-[#1E1E1E] hover:bg-white hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#71717A]">Units Sold</span>
@@ -557,7 +592,7 @@ export const Dashboard = () => {
           <button
             type="button"
             onClick={() => navigate('/service')}
-            className="text-left p-4 rounded-2xl bg-[#F2F3F5] border border-transparent hover:border-[#1E1E1E] hover:bg-white transition-all cursor-pointer flex flex-col justify-between"
+            className="text-left p-4 rounded-2xl bg-[#F2F3F5] border border-transparent hover:border-[#1E1E1E] hover:bg-white hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#71717A]">Open Repairs</span>
@@ -578,7 +613,7 @@ export const Dashboard = () => {
           <button
             type="button"
             onClick={() => navigate('/amc-warranty')}
-            className="text-left p-4 rounded-2xl bg-[#F2F3F5] border border-transparent hover:border-[#1E1E1E] hover:bg-white transition-all cursor-pointer flex flex-col justify-between"
+            className="text-left p-4 rounded-2xl bg-[#F2F3F5] border border-transparent hover:border-[#1E1E1E] hover:bg-white hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#71717A]">AMC Clients</span>
@@ -597,182 +632,357 @@ export const Dashboard = () => {
           </button>
         </div>
 
+        {/* Card 3 (3 cols): Dark Jet Charcoal 3D Fleet Pass + Interactive Goal */}
+        <div className="lg:col-span-3 flex flex-col gap-4">
+          <button
+            type="button"
+            onClick={() => navigate('/digital-twin')}
+            className="text-left rounded-3xl p-5 bg-[#1E1E1E] text-white border border-[#1E1E1E] hover:border-[#F25C38] transition-all cursor-pointer flex flex-col justify-between min-h-[172px] relative overflow-hidden group"
+          >
+            <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-[#F25C38]/20 blur-xl group-hover:bg-[#F25C38]/35 transition-colors" />
+            <div className="flex items-center justify-between relative z-10">
+              <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-mono font-bold tracking-wider text-[#FA8566]">
+                {hardwareCard.badge}
+              </span>
+              <span className="w-8 h-8 rounded-full bg-white/10 group-hover:bg-[#F25C38] flex items-center justify-center transition-colors">
+                <Rotate3d size={14} className="text-white" />
+              </span>
+            </div>
+            <div className="relative z-10 mt-4">
+              <p className="font-display font-bold text-base leading-snug">{hardwareCard.title}</p>
+              <p className="text-[11px] text-zinc-400 mt-0.5">{hardwareCard.subtitle}</p>
+            </div>
+            <div className="flex items-center justify-between pt-3 mt-3 border-t border-white/10 text-[10px] font-mono text-zinc-300 relative z-10">
+              <span>{hardwareCard.serial}</span>
+              <span className="text-[#22C55E] font-bold">{hardwareCard.warranty}</span>
+            </div>
+          </button>
+
+          <div className="bg-white rounded-3xl p-5 border border-[#E8E9EC] hover:border-[#1E1E1E] transition-colors shadow-xs flex-1 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <span className="text-xs font-bold text-[#18181B]">Revenue Target</span>
+              <div className="inline-flex items-center p-0.5 rounded-full bg-[#F2F3F5] text-[10px] font-bold">
+                {['ANNUAL', 'QUARTERLY'].map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setGoalMode(mode)}
+                    className={`px-2 py-0.5 rounded-full cursor-pointer transition-colors ${
+                      goalMode === mode ? 'bg-[#1E1E1E] text-white' : 'text-[#71717A]'
+                    }`}
+                  >
+                    {mode === 'ANNUAL' ? 'FY' : 'Q4'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="flex items-baseline justify-between mb-1.5">
+                <span className="font-display font-extrabold text-lg text-[#18181B] tabular-nums">
+                  {achievedPct}%
+                </span>
+                <span className="text-[11px] text-[#71717A]">{m.revenueTarget}</span>
+              </div>
+              <div className="w-full h-2.5 rounded-full bg-[#F2F3F5] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#F25C38] to-[#FA8566] transition-all duration-500"
+                  style={{ width: `${achievedPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* 3. FULL-WIDTH DETAILED MONTHLY REVENUE GRAPHICAL CHART */}
+      {/* 3. FULL-WIDTH INTERACTIVE REVENUE TRAJECTORY CHART */}
       <div className="w-full bg-white rounded-3xl p-6 sm:p-7 border border-[#E8E9EC] shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
           <div>
             <h3 className="font-display text-base font-bold text-[#18181B]">
-              Monthly Revenue & Division Comparison (Last 6 Months)
+              Monthly Revenue & Division Comparison
             </h3>
             <p className="text-xs text-[#71717A] mt-0.5">
-              Detailed month-by-month sales performance across Cummins DG, Honda Portable, and Solar Plants
+              Click any division pill to isolate lines, or switch between Area and Line views
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#18181B]">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Clickable Series Toggles */}
             {(!activeEdition || activeEdition === 'CUMMINS') && (
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-900">
+              <button
+                type="button"
+                onClick={() => toggleSeries('cummins')}
+                className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                  visibleSeries.cummins
+                    ? 'bg-blue-50 text-blue-900 border-blue-200'
+                    : 'bg-[#F2F3F5] text-[#71717A] border-transparent opacity-60'
+                }`}
+              >
                 <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB]" /> Cummins DG
-              </span>
+              </button>
             )}
             {(!activeEdition || activeEdition === 'HONDA') && (
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF1ED] text-[#9A3412]">
+              <button
+                type="button"
+                onClick={() => toggleSeries('honda')}
+                className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                  visibleSeries.honda
+                    ? 'bg-[#FFF1ED] text-[#9A3412] border-[#FA8566]/40'
+                    : 'bg-[#F2F3F5] text-[#71717A] border-transparent opacity-60'
+                }`}
+              >
                 <span className="w-2.5 h-2.5 rounded-full bg-[#F25C38]" /> Honda Portable
-              </span>
+              </button>
             )}
             {(!activeEdition || activeEdition === 'SOLAR') && (
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-900">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" /> Solar Plants
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="h-72 w-full min-w-0">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={liveTrendData} margin={{ top: 14, right: 16, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E8E9EC" vertical={false} />
-              <XAxis dataKey="month" stroke="#71717A" fontSize={12} tickLine={false} axisLine={{ stroke: '#E8E9EC' }} />
-              <YAxis
-                stroke="#71717A"
-                fontSize={12}
-                tickLine={false}
-                axisLine={{ stroke: '#E8E9EC' }}
-                domain={[0, yAxisCeiling]}
-                tickFormatter={(v) => `₹${Math.round(v / 100000)}L`}
-              />
-              <Tooltip content={<SimpleChartTooltip />} />
-              {(!activeEdition || activeEdition === 'CUMMINS') && (
-                <Line
-                  type="monotone"
-                  dataKey="cummins"
-                  name="Cummins DG"
-                  stroke="#2563EB"
-                  strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#FFFFFF', stroke: '#2563EB', strokeWidth: 2 }}
-                  activeDot={{ r: 6, fill: '#2563EB', stroke: '#FFFFFF', strokeWidth: 2 }}
-                />
-              )}
-              {(!activeEdition || activeEdition === 'HONDA') && (
-                <Line
-                  type="monotone"
-                  dataKey="honda"
-                  name="Honda Portable"
-                  stroke="#F25C38"
-                  strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#FFFFFF', stroke: '#F25C38', strokeWidth: 2 }}
-                  activeDot={{ r: 6, fill: '#F25C38', stroke: '#FFFFFF', strokeWidth: 2 }}
-                />
-              )}
-              {(!activeEdition || activeEdition === 'SOLAR') && (
-                <Line
-                  type="monotone"
-                  dataKey="solar"
-                  name="Solar Plants"
-                  stroke="#10B981"
-                  strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#FFFFFF', stroke: '#10B981', strokeWidth: 2 }}
-                  activeDot={{ r: 6, fill: '#10B981', stroke: '#FFFFFF', strokeWidth: 2 }}
-                />
-              )}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* 3. LOWER BENTO ROW: GOAL + SHARE + CLEAN OPERATIONS TABLE */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left (4 cols): Annual Target Progress + Sales Share Donut + 3D Studio */}
-        <div className="lg:col-span-4 space-y-5 flex flex-col justify-between">
-          <div className="bg-white rounded-3xl p-6 border border-[#E8E9EC] shadow-xs">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-bold text-[#18181B]">Annual Revenue Goal</span>
-              <span className="text-xs font-mono font-bold text-[#F25C38]">{achievedPct}%</span>
-            </div>
-            <div className="w-full h-3 rounded-full bg-[#F2F3F5] overflow-hidden">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#F25C38] to-[#FA8566]"
-                style={{ width: `${achievedPct}%` }}
-              />
-            </div>
-            <div className="flex items-center justify-between text-xs mt-2.5">
-              <span className="font-semibold text-[#18181B]">{m.revenue}</span>
-              <span className="text-[#71717A]">{m.revenueTarget}</span>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-3xl p-6 border border-[#E8E9EC] shadow-xs">
-            <div className="flex items-center justify-between mb-2">
-              <div>
-                <h3 className="font-display text-sm font-bold text-[#18181B]">
-                  Sales Breakdown
-                </h3>
-                <p className="text-[11px] text-[#71717A]">Share of {displayRevenueShort}</p>
-              </div>
               <button
-                onClick={() => navigate('/digital-twin')}
-                className="px-3 py-1.5 rounded-full bg-[#1E1E1E] hover:bg-[#F25C38] text-white text-[11px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-1"
+                type="button"
+                onClick={() => toggleSeries('solar')}
+                className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                  visibleSeries.solar
+                    ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                    : 'bg-[#F2F3F5] text-[#71717A] border-transparent opacity-60'
+                }`}
               >
-                <Rotate3d size={12} />
-                <span>3D Studio</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" /> Solar Plants
               </button>
+            )}
+
+            {/* Range + Chart Type Switchers */}
+            <div className="inline-flex items-center p-1 rounded-full bg-[#F2F3F5] border border-[#E8E9EC] text-[11px] font-bold">
+              {['3M', '6M'].map((rng) => (
+                <button
+                  key={rng}
+                  type="button"
+                  onClick={() => setChartRange(rng)}
+                  className={`px-2.5 py-0.5 rounded-full cursor-pointer transition-colors ${
+                    chartRange === rng ? 'bg-[#1E1E1E] text-white' : 'text-[#71717A]'
+                  }`}
+                >
+                  {rng}
+                </button>
+              ))}
             </div>
 
-            <div className="h-36 w-full min-w-0 relative">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={visibleDistribution}
-                    innerRadius={44}
-                    outerRadius={62}
-                    paddingAngle={visibleDistribution.length > 1 ? 4 : 0}
-                    dataKey="value"
-                  >
-                    {visibleDistribution.map((entry) => (
-                      <Cell key={entry.name} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(val, name) => [formatCurrency(val), name]}
-                    contentStyle={{
-                      backgroundColor: '#1E1E1E',
-                      color: '#FFFFFF',
-                      borderRadius: '10px',
-                      border: '1px solid #3F3F46',
-                      fontSize: '12px',
-                      padding: '8px 12px',
-                    }}
-                    itemStyle={{ color: '#FFFFFF', fontWeight: 700 }}
-                    labelStyle={{ color: '#FA8566', fontWeight: 700 }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-[10px] uppercase font-bold text-[#71717A]">
-                  {activeEdition || 'Total'}
-                </span>
-                <span className="font-display font-bold text-sm text-[#18181B]">{displayRevenueShort}</span>
-              </div>
-            </div>
-
-            <div className="space-y-1.5 pt-3 border-t border-[#E8E9EC] text-xs">
-              {visibleDistribution.map((item) => (
-                <div key={item.name} className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
-                    <span className="text-[#18181B] font-medium">{item.name}</span>
-                  </span>
-                  <span className="font-mono font-bold text-[#18181B] tabular-nums">{item.share}</span>
-                </div>
+            <div className="inline-flex items-center p-1 rounded-full bg-[#F2F3F5] border border-[#E8E9EC] text-[11px] font-bold">
+              {[
+                { id: 'area', label: 'Area' },
+                { id: 'line', label: 'Line' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setChartType(t.id)}
+                  className={`px-2.5 py-0.5 rounded-full cursor-pointer transition-colors ${
+                    chartType === t.id ? 'bg-[#1E1E1E] text-white' : 'text-[#71717A]'
+                  }`}
+                >
+                  {t.label}
+                </button>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Right (8 cols): Clean Operations Table (Inspired by Reference Recent Activities) */}
+        <div className="h-72 w-full min-w-0">
+          <ResponsiveContainer width="100%" height="100%">
+            {chartType === 'area' ? (
+              <AreaChart data={liveTrendData} margin={{ top: 14, right: 16, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="gradCummins" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#2563EB" stopOpacity={0.22} />
+                    <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="gradHonda" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#F25C38" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="#F25C38" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="gradSolar" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10B981" stopOpacity={0.22} />
+                    <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E8E9EC" vertical={false} />
+                <XAxis dataKey="month" stroke="#71717A" fontSize={12} tickLine={false} axisLine={{ stroke: '#E8E9EC' }} />
+                <YAxis
+                  stroke="#71717A"
+                  fontSize={12}
+                  tickLine={false}
+                  axisLine={{ stroke: '#E8E9EC' }}
+                  domain={[0, yAxisCeiling]}
+                  tickFormatter={(v) => `₹${Math.round(v / 100000)}L`}
+                />
+                <Tooltip content={<SimpleChartTooltip />} />
+                {(!activeEdition || activeEdition === 'CUMMINS') && visibleSeries.cummins && (
+                  <Area
+                    type="monotone"
+                    dataKey="cummins"
+                    name="Cummins DG"
+                    stroke="#2563EB"
+                    strokeWidth={2.5}
+                    fill="url(#gradCummins)"
+                    dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#2563EB', strokeWidth: 2 }}
+                    activeDot={{ r: 6, fill: '#2563EB', stroke: '#FFFFFF', strokeWidth: 2 }}
+                  />
+                )}
+                {(!activeEdition || activeEdition === 'HONDA') && visibleSeries.honda && (
+                  <Area
+                    type="monotone"
+                    dataKey="honda"
+                    name="Honda Portable"
+                    stroke="#F25C38"
+                    strokeWidth={2.5}
+                    fill="url(#gradHonda)"
+                    dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#F25C38', strokeWidth: 2 }}
+                    activeDot={{ r: 6, fill: '#F25C38', stroke: '#FFFFFF', strokeWidth: 2 }}
+                  />
+                )}
+                {(!activeEdition || activeEdition === 'SOLAR') && visibleSeries.solar && (
+                  <Area
+                    type="monotone"
+                    dataKey="solar"
+                    name="Solar Plants"
+                    stroke="#10B981"
+                    strokeWidth={2.5}
+                    fill="url(#gradSolar)"
+                    dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#10B981', strokeWidth: 2 }}
+                    activeDot={{ r: 6, fill: '#10B981', stroke: '#FFFFFF', strokeWidth: 2 }}
+                  />
+                )}
+              </AreaChart>
+            ) : (
+              <LineChart data={liveTrendData} margin={{ top: 14, right: 16, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E8E9EC" vertical={false} />
+                <XAxis dataKey="month" stroke="#71717A" fontSize={12} tickLine={false} axisLine={{ stroke: '#E8E9EC' }} />
+                <YAxis
+                  stroke="#71717A"
+                  fontSize={12}
+                  tickLine={false}
+                  axisLine={{ stroke: '#E8E9EC' }}
+                  domain={[0, yAxisCeiling]}
+                  tickFormatter={(v) => `₹${Math.round(v / 100000)}L`}
+                />
+                <Tooltip content={<SimpleChartTooltip />} />
+                {(!activeEdition || activeEdition === 'CUMMINS') && visibleSeries.cummins && (
+                  <Line
+                    type="monotone"
+                    dataKey="cummins"
+                    name="Cummins DG"
+                    stroke="#2563EB"
+                    strokeWidth={2.5}
+                    dot={{ r: 4, fill: '#FFFFFF', stroke: '#2563EB', strokeWidth: 2 }}
+                    activeDot={{ r: 6, fill: '#2563EB', stroke: '#FFFFFF', strokeWidth: 2 }}
+                  />
+                )}
+                {(!activeEdition || activeEdition === 'HONDA') && visibleSeries.honda && (
+                  <Line
+                    type="monotone"
+                    dataKey="honda"
+                    name="Honda Portable"
+                    stroke="#F25C38"
+                    strokeWidth={2.5}
+                    dot={{ r: 4, fill: '#FFFFFF', stroke: '#F25C38', strokeWidth: 2 }}
+                    activeDot={{ r: 6, fill: '#F25C38', stroke: '#FFFFFF', strokeWidth: 2 }}
+                  />
+                )}
+                {(!activeEdition || activeEdition === 'SOLAR') && visibleSeries.solar && (
+                  <Line
+                    type="monotone"
+                    dataKey="solar"
+                    name="Solar Plants"
+                    stroke="#10B981"
+                    strokeWidth={2.5}
+                    dot={{ r: 4, fill: '#FFFFFF', stroke: '#10B981', strokeWidth: 2 }}
+                    activeDot={{ r: 6, fill: '#10B981', stroke: '#FFFFFF', strokeWidth: 2 }}
+                  />
+                )}
+              </LineChart>
+            )}
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* 4. LOWER BENTO ROW: INTERACTIVE DONUT + OPERATIONS TABLE */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left (4 cols): Interactive Sales Breakdown Donut */}
+        <div className="lg:col-span-4 bg-white rounded-3xl p-6 border border-[#E8E9EC] hover:border-[#1E1E1E] transition-colors shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-2">
+            <div>
+              <h3 className="font-display text-sm font-bold text-[#18181B]">
+                Sales Breakdown
+              </h3>
+              <p className="text-[11px] text-[#71717A]">Hover or click a division</p>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-[#F2F3F5] text-[11px] font-mono font-bold text-[#18181B]">
+              {activeEdition || 'ALL'}
+            </span>
+          </div>
+
+          <div className="h-44 w-full min-w-0 relative my-1">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={visibleDistribution}
+                  innerRadius={50}
+                  outerRadius={70}
+                  paddingAngle={visibleDistribution.length > 1 ? 4 : 0}
+                  dataKey="value"
+                  onMouseEnter={(_, idx) => setHoveredSlice(visibleDistribution[idx])}
+                  onMouseLeave={() => setHoveredSlice(null)}
+                  onClick={(entry) =>
+                    handleEditionChange(activeEdition === entry.key ? 'ALL' : entry.key)
+                  }
+                  className="cursor-pointer outline-none"
+                >
+                  {visibleDistribution.map((entry) => (
+                    <Cell key={entry.name} fill={entry.color} stroke="none" />
+                  ))}
+                </Pie>
+                <Tooltip
+                  formatter={(val, name) => [formatCurrency(val), name]}
+                  contentStyle={{
+                    backgroundColor: '#1E1E1E',
+                    color: '#FFFFFF',
+                    borderRadius: '10px',
+                    border: '1px solid #3F3F46',
+                    fontSize: '12px',
+                    padding: '8px 12px',
+                  }}
+                  itemStyle={{ color: '#FFFFFF', fontWeight: 700 }}
+                  labelStyle={{ color: '#FA8566', fontWeight: 700 }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span className="text-[10px] uppercase font-bold text-[#71717A]">
+                {hoveredSlice ? hoveredSlice.key : activeEdition || 'Total'}
+              </span>
+              <span className="font-display font-bold text-sm text-[#18181B] tabular-nums">
+                {hoveredSlice ? hoveredSlice.share : displayRevenueShort}
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-1.5 pt-3 border-t border-[#E8E9EC] text-xs">
+            {visibleDistribution.map((item) => (
+              <button
+                key={item.name}
+                type="button"
+                onClick={() => handleEditionChange(activeEdition === item.key ? 'ALL' : item.key)}
+                className="w-full flex items-center justify-between py-1 px-2 rounded-xl hover:bg-[#F2F3F5] transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                  <span className="text-[#18181B] font-medium">{item.name}</span>
+                </span>
+                <span className="font-mono font-bold text-[#18181B] tabular-nums">{item.share}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Right (8 cols): Interactive Operations & Priority Queue */}
         <div className="lg:col-span-8 bg-white rounded-3xl p-6 border border-[#E8E9EC] shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -781,11 +991,22 @@ export const Dashboard = () => {
                   Upcoming Renewals & Service Queue
                 </h3>
                 <p className="text-xs text-[#71717A]">
-                  Priority customer follow-ups and equipment due for maintenance
+                  Search priority follow-ups, call clients, or jump directly to contracts
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#71717A]" />
+                  <input
+                    type="text"
+                    value={queueSearch}
+                    onChange={(e) => setQueueSearch(e.target.value)}
+                    placeholder="Filter queue..."
+                    className="pl-8 pr-3 py-1.5 rounded-full bg-[#F2F3F5] border border-[#E8E9EC] text-xs text-[#18181B] w-36 sm:w-44 focus:outline-none focus:border-[#1E1E1E]"
+                  />
+                </div>
+
                 <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#F2F3F5] border border-[#E8E9EC]">
                   <button
                     type="button"
@@ -794,7 +1015,7 @@ export const Dashboard = () => {
                       attentionTab === 'renewals' ? 'bg-[#1E1E1E] text-white' : 'text-[#71717A] hover:text-[#18181B]'
                     }`}
                   >
-                    AMC Renewals ({visibleRenewals.length})
+                    AMC ({visibleRenewals.length})
                   </button>
                   <button
                     type="button"
@@ -823,17 +1044,19 @@ export const Dashboard = () => {
                     <tr className="bg-[#F2F3F5] text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">
                       <th className="py-2.5 px-4 rounded-l-xl">Customer</th>
                       <th className="py-2.5 px-4">Equipment / Contract</th>
-                      <th className="py-2.5 px-4">Value</th>
+                      <th className="py-2.5 px-4 text-right">Value</th>
                       <th className="py-2.5 px-4">Status</th>
-                      <th className="py-2.5 px-4 rounded-r-xl text-right">Contact</th>
+                      <th className="py-2.5 px-4 rounded-r-xl text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E8E9EC] text-xs">
-                    {visibleRenewals.map((r, i) => (
+                    {visibleRenewals.slice(0, 4).map((r, i) => (
                       <tr key={i} className="hover:bg-[#F7F7F7] transition-colors">
                         <td className="py-3.5 px-4 font-bold text-[#18181B]">{r.customer}</td>
                         <td className="py-3.5 px-4 text-[#71717A]">{r.model}</td>
-                        <td className="py-3.5 px-4 font-mono font-bold text-[#18181B] tabular-nums">{formatCurrency(r.amount)}</td>
+                        <td className="py-3.5 px-4 font-mono font-bold text-[#18181B] text-right tabular-nums">
+                          {formatCurrency(r.amount)}
+                        </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <span className="inline-flex items-center gap-1.5 font-semibold text-[#EF4444]">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
@@ -841,8 +1064,11 @@ export const Dashboard = () => {
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <a href={`tel:${r.phone}`} className="inline-flex items-center gap-1 font-semibold text-[#22C55E] hover:underline">
-                            <Phone size={11} /> {r.phone}
+                          <a
+                            href={`tel:${r.phone}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#22C55E]/10 text-[#15803D] font-semibold hover:bg-[#22C55E] hover:text-white transition-colors"
+                          >
+                            <Phone size={11} /> Call
                           </a>
                         </td>
                       </tr>
@@ -859,13 +1085,21 @@ export const Dashboard = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E8E9EC] text-xs">
-                    {visibleDueItems.map((c, i) => (
+                    {visibleDueItems.slice(0, 4).map((c, i) => (
                       <tr key={i} className="hover:bg-[#F7F7F7] transition-colors">
                         <td className="py-3.5 px-4 font-bold text-[#18181B]">{c.component}</td>
                         <td className="py-3.5 px-4 text-[#71717A]">{c.unit}</td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <span className={`inline-flex items-center gap-1.5 font-semibold ${c.status === 'Immediate' ? 'text-[#EF4444]' : 'text-[#F59E0B]'}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${c.status === 'Immediate' ? 'bg-[#EF4444]' : 'bg-[#F59E0B]'}`} />
+                          <span
+                            className={`inline-flex items-center gap-1.5 font-semibold ${
+                              c.status === 'Immediate' ? 'text-[#EF4444]' : 'text-[#F59E0B]'
+                            }`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                c.status === 'Immediate' ? 'bg-[#EF4444]' : 'bg-[#F59E0B]'
+                              }`}
+                            />
                             {c.status}
                           </span>
                         </td>
@@ -879,7 +1113,9 @@ export const Dashboard = () => {
 
           <div className="mt-4 pt-3.5 border-t border-[#E8E9EC] flex flex-wrap items-center justify-between gap-2 text-xs text-[#71717A]">
             <span>
-              Inquiries: <strong className="text-[#18181B]">{m.leadsCount}</strong> · Win Rate: <strong className="text-[#18181B]">{m.winRate}</strong> · Stock Value: <strong className="text-[#18181B] font-mono">{m.stockValue}</strong>
+              Inquiries: <strong className="text-[#18181B]">{m.leadsCount}</strong> · Win Rate:{' '}
+              <strong className="text-[#18181B]">{m.winRate}</strong> · Stock Value:{' '}
+              <strong className="text-[#18181B] font-mono">{m.stockValue}</strong>
             </span>
             <button
               onClick={() => navigate('/reports')}
